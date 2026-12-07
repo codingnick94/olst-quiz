@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olst kaartquiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: feestelijk afscheid van Team Roze, snel en speels, gemaakt voor de telefoon
+   IDEA: een geïllustreerde dorpskaart van Olst als spelbord; elke vraag laat een pin oplichten
+   PICTURE: Olst met de IJssel, het dubbelspoor Deventer–Zwolle, het station en pinnen die roze of kiwigroen kleuren
+   COLOUR and TYPE: Team Roze-roze leidt, IJsselblauw en weidegroen ondersteunen, kiwigroen als accent; Barlow Condensed + Barlow
+   LAYOUT: kaart boven en vraag eronder op de telefoon; naast elkaar vanaf 860px, scorebord eronder */
+:root{color-scheme:light dark;--bg:light-dark(#fff5f9,#1b0f16);--ink:light-dark(#2b0f1f,#fbe9f2);--soft:light-dark(#7d5469,#c8a3b6);--card:light-dark(#fff,#27161f);--line:light-dark(#f2d2e1,#45293a);--pink:light-dark(#e0187a,#ff4f9e);--pinkd:light-dark(#a80c58,#ff8cbf);--kiwi:light-dark(#4f8f1c,#8fcf4a);--river:light-dark(#86bddc,#2d6d92);--land:light-dark(#eef3df,#1d2619);--meadow:light-dark(#d6e7bd,#283722);--town:light-dark(#f8e2d5,#3b2a2d);--rail:light-dark(#3b2633,#ead7e1);--dike:light-dark(#c9a27a,#8a6a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="kiwi" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#8a5a2b"/><circle cx="20" cy="20" r="16" fill="#79b83a"/><circle cx="20" cy="20" r="11" fill="#a9d860"/><circle cx="20" cy="20" r="5" fill="#f3f7d6"/><g fill="#2a1a0c"><circle cx="20" cy="11" r="1.3"/><circle cx="26.4" cy="13.6" r="1.3"/><circle cx="29" cy="20" r="1.3"/><circle cx="26.4" cy="26.4" r="1.3"/><circle cx="20" cy="29" r="1.3"/><circle cx="13.6" cy="26.4" r="1.3"/><circle cx="11" cy="20" r="1.3"/><circle cx="13.6" cy="13.6" r="1.3"/></g></symbol>
+    <symbol id="wafel" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#b9772f"/><circle cx="20" cy="20" r="16" fill="#d79a4e"/><g stroke="#a8652a" stroke-width="1.6"><path d="M8 12 28 36M14 6 34 30M4 20 20 38M20 2 38 20"/><path d="M32 12 12 36M26 6 6 30M36 20 20 38M20 2 2 20"/></g><circle cx="20" cy="20" r="19" fill="none" stroke="#8f5420" stroke-width="2"/></symbol>
+  </defs>
+</svg>
+
+<style>
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--pink);color:#fff}
+.top .cond{font-size:22px;letter-spacing:.01em}
+.top .sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg{width:20px;height:20px}
+</style>
+<header class="top">
+  <span class="cond">Olst kaartquiz · Team Roze</span>
+  <span class="sp"></span>
+  <span class="chip" id="cScore">0 punten</span>
+  <span class="chip" title="Kiwi's gegeten"><svg><use href="#kiwi"/></svg><span id="cKiwi">0</span></span>
+</header>
+
+<style>
+.game{display:grid;gap:18px;max-width:1180px;margin:0 auto;padding:18px max(4vw,14px)}
+@media(min-width:860px){.game{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.map{position:relative;background:var(--land);border-radius:22px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 18px 40px -26px rgba(120,10,60,.45);aspect-ratio:360/440;max-height:72vh;width:100%;margin-inline:auto}
+@media(max-width:859px){.map{max-height:44vh;aspect-ratio:auto;height:44vh}}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.lbl{font:600 11px Barlow,sans-serif;fill:var(--soft)}
+.lblr{font:italic 600 13px Barlow,sans-serif;fill:light-dark(#3f7ea3,#9fd0ee);letter-spacing:.12em}
+.pin .halo{fill:var(--pink);opacity:0}
+.pin .dot{fill:var(--card);stroke:var(--rail);stroke-width:2;transition:fill .3s}
+.pin.ok .dot{fill:var(--pink);stroke:var(--pinkd)}
+.pin.bad .dot{fill:var(--kiwi);stroke:#3c6a14}
+.pin.on .halo{opacity:.35;animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.pin.on .dot{fill:var(--pink);stroke:#fff;stroke-width:3}
+@keyframes pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(2.1);opacity:0}}
+.tag rect{fill:var(--ink)}.tag text{font:700 13px "Barlow Condensed",sans-serif;fill:var(--bg)}
+</style>
+<main class="game">
+<div class="map" role="img" aria-label="Kaart van Olst met de IJssel, het spoor en het station">
+<svg viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice">
+  <rect width="360" height="440" fill="var(--land)"/>
+  <g fill="var(--meadow)"><rect x="300" y="40" width="70" height="90" rx="6"/><rect x="292" y="300" width="80" height="70" rx="6"/><rect x="150" y="340" width="60" height="70" rx="6"/><rect x="250" y="350" width="40" height="80" rx="6"/></g>
+  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="var(--meadow)" stroke-width="96" stroke-linecap="round"/>
+  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="var(--river)" stroke-width="28"/>
+  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="14 22"/>
+  <path d="M118 -10C92 70 172 122 140 200S92 330 150 450" fill="none" stroke="var(--dike)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M155 118Q205 92 268 118Q308 168 294 238Q284 300 232 320Q172 322 158 272Q138 200 155 118Z" fill="var(--town)"/>
+  <g fill="light-dark(#efcdbb,#4a3538)"><rect x="175" y="140" width="30" height="20" rx="3"/><rect x="242" y="128" width="22" height="26" rx="3"/><rect x="172" y="228" width="34" height="22" rx="3"/><rect x="246" y="262" width="30" height="20" rx="3"/><rect x="190" y="290" width="26" height="16" rx="3"/><rect x="258" y="180" width="26" height="30" rx="3"/></g>
+  <path d="M158 -10C146 120 182 220 164 450" fill="none" stroke="var(--card)" stroke-width="5" stroke-opacity=".9"/>
+  <path d="M164 212H300M190 270L300 300" fill="none" stroke="var(--card)" stroke-width="4" stroke-opacity=".9"/>
+  <line x1="227" y1="0" x2="227" y2="440" stroke="var(--rail)" stroke-width="18" stroke-dasharray="2 6" stroke-opacity=".35"/>
+  <line x1="222" y1="0" x2="222" y2="440" stroke="var(--rail)" stroke-width="2.4"/>
+  <line x1="232" y1="0" x2="232" y2="440" stroke="var(--rail)" stroke-width="2.4"/>
+  <rect x="224.5" y="188" width="5" height="50" rx="1.5" fill="var(--card)" stroke="var(--rail)" stroke-width="1"/>
+  <rect x="238" y="202" width="24" height="15" rx="2" fill="var(--rail)"/>
+  <text class="lblr" x="22" y="300" transform="rotate(-72 22 300)">IJSSEL</text>
+  <text class="lbl" x="8" y="96">Welsum</text>
+  <text class="lbl" x="240" y="16">↑ Wijhe · Zwolle</text>
+  <text class="lbl" x="240" y="432">↓ Deventer</text>
+  <text class="lbl" x="150" y="355" transform="rotate(-84 150 355)">dijk</text>
+  <g id="pins"></g>
+  <g id="tag" class="tag" style="display:none"><rect rx="6" height="22"/><text y="15"></text></g>
+</svg>
+</div>
+
+<style>
+.panel{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 18px 40px -30px rgba(120,10,60,.4)}
+.panel h1{font-size:clamp(34px,6vw,50px);color:var(--pinkd)}
+.panel h2{font-size:clamp(24px,4vw,32px);margin:6px 0 16px}
+.panel p{margin:12px 0;max-width:62ch}
+.meta{display:flex;justify-content:space-between;gap:10px;font-weight:600;color:var(--soft);font-size:14px}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:100%;background:var(--pink);transform-origin:left;transition:transform .1s linear}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;text-align:start;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:17px;transition:border-color .2s,background .2s}
+.opt:hover:not(:disabled){border-color:var(--pink)}
+.opt:disabled{cursor:default}
+.opt.gone{opacity:.3;text-decoration:line-through}
+.opt.right{border-color:var(--pink);background:var(--pink);color:#fff}
+.opt.wrong{border-color:var(--kiwi);background:light-dark(#eef7e2,#24331a)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px}
+.btn.ghost svg{width:24px;height:24px}
+.btn:disabled{opacity:.4;cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bg);border-left:5px solid var(--pink)}
+.fb.bad{border-left-color:var(--kiwi)}
+.fb b{display:block;font-size:18px}
+label{font-weight:600;display:block;margin-top:18px}
+input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+.how{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
+.how li{display:flex;gap:12px;align-items:center}
+.how svg{width:34px;height:34px;flex:none}
+.big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(64px,14vw,96px);line-height:1;color:var(--pinkd);font-variant-numeric:tabular-nums}
+.plate{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.plate svg{width:28px;height:28px}
+.drop{animation:drop .5s cubic-bezier(.3,1.4,.6,1)}
+@keyframes drop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.small{font-size:13px;color:var(--soft)}
+</style>
+<section class="panel" id="panel" aria-live="polite"></section>
+
+<style>
+.board{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line)}
+@media(min-width:860px){.board{grid-column:1/-1}}
+.board h2{font-size:28px;margin-bottom:4px}
+.board ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.board li.me{outline:2px solid var(--pink)}
+.board .rk{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--pinkd)}
+.board .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .pt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.board .kw{display:inline-flex;align-items:center;gap:4px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.board .kw svg{width:18px;height:18px}
+</style>
+<section class="board" aria-labelledby="bh">
+  <h2 id="bh">Scorebord</h2>
+  <div class="small" id="bstat">Scorebord laden…</div>
+  <ol id="board"></ol>
+  <p class="small">Feiten over Olst uit openbare bronnen (o.a. Wikipedia, OpenStreetMap, ANWB, monumentenregister). Teamvragen van Nick.</p>
+</section>
+</main>
+
+<script>
+{
+const DUR = 20000;
+const L = {
+  station:[227,212,'Station Olst'], team:[270,248,'Team Roze'], toren:[268,150,'Watertoren'],
+  dorp:[192,262,'Dorpshart'], kerk:[176,168,'Oude dorp'], dijk:[130,232,'IJsseldijk'],
+  veer:[84,140,'Olsterveer'], waard:[72,330,'Duursche Waarden'], fort:[108,404,'Fortmond'],
+  dev:[227,412,'Richting Deventer'], wijhe:[227,34,'Richting Wijhe']
+};
+const Q = [
+  {l:'station', q:'In welk jaar opende station Olst?', o:['1843','1866','1899','1924'], a:1, u:'Op 1 oktober 1866, aan Staatslijn A tussen Zwolle en Deventer. Het spoor zette de industrie in Olst op gang.'},
+  {l:'team', q:'Wat eet Team Roze als het even niet goed gaat?', o:['Stroopwafels','Bitterballen',"Kiwi's",'Drop'], a:2, u:"Kiwi's. Daarom eet je in deze quiz een kiwi bij elk fout antwoord."},
+  {l:'toren', q:'Waterbedrijf Vitens verkocht de watertoren van Olst in 2004. Voor hoeveel?', o:['€ 1','€ 32.000','€ 320.000','€ 1,2 miljoen'], a:1, u:'Voor 32 duizend euro. De toren uit 1962 is sinds de verbouwing vanaf 2006 een woontoren met vijf appartementen.'},
+  {l:'dorp', q:'Olst fuseerde in 2001 met Wijhe. Hoe heet de gemeente sinds 2002?', o:['Olst','Wijhe-Olst','Olst-Wijhe','Salland-IJssel'], a:2, u:'Eerst heette de nieuwe gemeente gewoon Olst, een jaar later werd het Olst-Wijhe.'},
+  {l:'kerk', q:'Olst werd in 947 voor het eerst genoemd. Onder welke naam?', o:['Holsto','Olsta','Ulsten','Holthe'], a:0, u:'Holsto. Waar de naam vandaan komt is niet bekend.'},
+  {l:'dijk', q:'In 1308 kreeg Olst een dijk langs de IJssel. Wat werd het dorp daardoor?', o:['Een vestingstad','Een tussenstop voor schepen tussen Zwolle en Deventer','Een tolpost van de Hanze','Een veerhaven naar Kampen'], a:1, u:'Olst werd een stopplaats voor de schepen tussen Zwolle en Deventer.'},
+  {l:'veer', q:'Hoe steek je bij Olst de IJssel over?', o:['Over de spoorbrug','Door de IJsseltunnel','Met het Olsterveer','Met de waterbus'], a:2, u:'Met het Olsterveer, de pont naar de overkant. Fietsers gebruiken hem als het Kozakkenveer niet vaart.'},
+  {l:'team', q:'Na zo’n zes maanden analyse en onderzoek: in welke taal is de gemoderniseerde applicatie geprogrammeerd?', o:['Java','C++','Rust','Python'], a:2, u:'Rust. Zes maanden onderzoek, en toch was er nog discussie.'},
+  {l:'waard', q:'Welke grazers lopen in de Duursche Waarden langs de IJssel?', o:['Wisenten','Schotse Hooglanders','Konikpaarden','Waterbuffels'], a:1, u:'Schotse Hooglanders. Vanaf de uitkijktoren zie je ook veel vogels.'},
+  {l:'fort', q:'Tot welk jaar maakte steenfabriek Fortmond bakstenen?', o:['1932','1958','1976','2001'], a:2, u:'Tot 1976. In de 19e eeuw stonden er zo’n 75 steenovens langs de IJssel.'},
+  {l:'dev', q:'Hoe ver ligt Olst ongeveer van Deventer?', o:['3 km','8 km','15 km','22 km'], a:1, u:'Zo’n 8 km. Deventer is het volgende station richting het zuiden.'},
+  {l:'station', q:'Station Olst is een tijd gesloten geweest. Wanneer?', o:['1914–1918','1936–1940','1944–1945','1972–1975'], a:1, u:'Van 15 mei 1936 tot 1 juni 1940.'},
+  {l:'wijhe', q:'Welk station ligt direct ten noorden van Olst?', o:['Raalte','Heino','Wijhe','Zwolle'], a:2, u:'Wijhe. Daarna rijdt de trein door naar Zwolle.'},
+  {l:'team', q:'Waarmee trakteert Team Roze?', o:["Kiwi's",'Stroopwafels','Deventer koek','Krentenbollen'], a:1, u:'Stroopwafels. Je hebt er in deze quiz één: de stroopwafel-joker.'},
+  {l:'station', q:'Maak af: “Al het moois begint in …”', o:['Utrecht','de Inktpot','Zwolle','Olst'], a:3, u:'Olst! Hier start het MVP van de gemoderniseerde applicatie. Bedankt, Team Roze.'}
+];
+
+const $ = s => document.querySelector(s);
+const panel = $('#panel');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon = id => `<svg viewBox="0 0 40 40"><use href="#${id}"/></svg>`;
+let st, tick = null, db = null, uid = null, rows = [];
+
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+
+function reset(){ st = {i:0, score:0, ok:0, kiwi:0, joker:true, name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[]}; }
+
+function pins(active){
+  const state = {};
+  st.res.forEach((r, i) => { state[Q[i].l] = r ? 'ok' : 'bad'; });
+  $('#pins').innerHTML = Object.entries(L).map(([k, [x, y]]) =>
+    `<g class="pin ${k === active ? 'on' : (state[k] || '')}" transform="translate(${x} ${y})"><circle class="halo" r="12"/><circle class="dot" r="7.5"/></g>`).join('');
+  const tag = $('#tag');
+  if (!active){ tag.style.display = 'none'; return; }
+  const [x, y, name] = L[active];
+  const t = tag.querySelector('text'), r = tag.querySelector('rect');
+  t.textContent = name; tag.style.display = '';
+  const w = name.length * 6.6 + 16;
+  const tx = Math.min(Math.max(x - w / 2, 6), 354 - w), ty = y < 50 ? y + 14 : y - 36;
+  r.setAttribute('width', w); r.setAttribute('x', tx); r.setAttribute('y', ty);
+  t.setAttribute('x', tx + 8); t.setAttribute('y', ty + 15);
+}
+
+function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cKiwi').textContent = st.kiwi; }
+
+function start(){
+  reset(); chips(); pins(null);
+  panel.innerHTML = `
+    <h1>Al het moois begint in Olst</h1>
+    <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Elke vraag licht een plek op de kaart op.</p>
+    <ul class="how">
+      <li>${icon('kiwi')}<span>Fout of te laat? Dan eet je een kiwi.</span></li>
+      <li>${icon('wafel')}<span>Eén keer trakteren: de stroopwafel-joker streept twee foute antwoorden weg.</span></li>
+    </ul>
+    <p>Goed antwoord = 100 punten, plus tot 100 bonuspunten voor snelheid.</p>
+    <form id="f"><label for="nm">Je naam</label><input id="nm" maxlength="30" autocomplete="nickname" value="${esc(st.name)}" required>
+    <div class="row"><button class="btn" type="submit">Instappen in Olst</button></div></form>`;
+  $('#f').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = $('#nm').value.trim(); if (!n) return;
+    st.name = n; store('olstNaam', n); ask();
+  });
+}
+
+function ask(){
+  const q = Q[st.i];
+  st.locked = false;
+  st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5);
+  pins(q.l);
+  panel.innerHTML = `
+    <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length} · ${esc(L[q.l][2])}</span><span id="sec">20 s</span></div>
+    <div class="bar"><i id="tb"></i></div>
+    <h2>${esc(q.q)}</h2>
+    <div class="opts">${st.ord.map(k => `<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div>
+    <div class="row"><button class="btn ghost" id="jk" ${st.joker ? '' : 'disabled'}>${icon('wafel')}Stroopwafel-joker</button></div>
+    <div id="fbx"></div>`;
+  panel.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.k)));
+  $('#jk').addEventListener('click', joker);
+  st.t0 = performance.now();
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const left = Math.max(0, DUR - (performance.now() - st.t0));
+    $('#tb').style.transform = `scaleX(${left / DUR})`;
+    $('#sec').textContent = Math.ceil(left / 1000) + ' s';
+    if (left <= 0) answer(-1);
+  }, 100);
+  panel.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+
+function joker(){
+  if (!st.joker || st.locked) return;
+  st.joker = false; $('#jk').disabled = true;
+  const q = Q[st.i];
+  const wrong = st.ord.filter(k => k !== q.a).sort(() => Math.random() - .5).slice(0, 2);
+  wrong.forEach(k => { const b = panel.querySelector(`.opt[data-k="${k}"]`); b.disabled = true; b.classList.add('gone'); });
+}
+
+function answer(k){
+  if (st.locked) return;
+  st.locked = true; clearInterval(tick);
+  const q = Q[st.i];
+  const left = Math.max(0, DUR - (performance.now() - st.t0));
+  const good = k === q.a;
+  let pts = 0;
+  if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; } else st.kiwi++;
+  st.res[st.i] = good;
+  panel.querySelectorAll('.opt').forEach(b => {
+    b.disabled = true;
+    const kk = +b.dataset.k;
+    if (kk === q.a) b.classList.add('right'); else if (kk === k) b.classList.add('wrong');
+  });
+  $('#jk').disabled = true;
+  pins(q.l); chips();
+  const last = st.i === Q.length - 1;
+  $('#fbx').innerHTML = `
+    <div class="fb ${good ? '' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Hap, een kiwi.' : 'Mis. Hap, een kiwi.')}</b>${esc(q.u)}</div>
+    <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
+  if (!good){ const c = $('#cKiwi').parentNode; c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
+  $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
+  $('#nx').focus({preventScroll:true});
+}
+
+function finish(){
+  pins(null);
+  panel.innerHTML = `
+    <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
+    <div class="big">${st.score}</div>
+    <p><b>${st.ok} van ${Q.length} goed.</b> ${st.kiwi === 0 ? 'Geen enkele kiwi nodig gehad. Indrukwekkend.' : `Je at ${st.kiwi} ${st.kiwi === 1 ? 'kiwi' : "kiwi's"}:`}</p>
+    <div class="plate">${Array.from({length: st.kiwi}, () => icon('kiwi')).join('')}</div>
+    <p class="small" id="saved">Score opslaan…</p>
+    <div class="row"><button class="btn" id="again">Nog een rit</button></div>`;
+  $('#again').addEventListener('click', start);
+  save();
+}
+
+async function save(){
+  const msg = t => { const el = $('#saved'); if (el) el.textContent = t; };
+  if (!db || !uid){ msg('Het gedeelde scorebord is in deze weergave niet beschikbaar. Laat je scherm zien aan de quizmaster.'); return; }
+  try {
+    const ref = db.collection('scores').doc(uid);
+    const cur = await ref.get();
+    const best = cur.exists ? (cur.data().score || 0) : -1;
+    if (st.score > best){
+      await ref.set({name: st.name.slice(0, 30), score: st.score, ok: st.ok, kiwi: st.kiwi, at: Date.now()});
+      msg('Je score staat op het scorebord.');
+    } else msg(`Je beste score (${best}) blijft op het scorebord staan.`);
+  } catch(e){ msg('Opslaan lukte niet. Laat je scherm zien aan de quizmaster.'); }
+}
+
+function board(){
+  const ol = $('#board');
+  $('#bstat').textContent = rows.length ? 'Beste score per speler.' : 'Nog geen scores. Wie rijdt als eerste?';
+  ol.innerHTML = rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name || 'Anoniem')}</span><span class="kw">${icon('kiwi')}${esc(Number(r.kiwi) || 0)}</span><span class="pt">${esc(Number(r.score) || 0)}</span></li>`).join('');
+}
+
+async function connect(){
+  const off = t => { $('#bstat').textContent = t; };
+  if (!(window.claude && window.claude.use)){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); return; }
+  try {
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); return; }
+    db = d;
+    if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
+    const timer = setTimeout(() => off('Scorebord nog niet bereikbaar…'), 10000);
+    db.collection('scores').orderBy('score', 'desc').limit(25).onSnapshot(snap => {
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      rows = snap.docs.map(x => Object.assign({id: x.id}, x.data()));
+      board();
+    }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); });
+  } catch(e){ off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); }
+}
+
+start();
+connect();
+}
+</script>
+</body>
+</html>
