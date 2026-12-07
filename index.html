@@ -325,8 +325,10 @@ function lobby(){
     <h2>Je zit in de trein. Wachten op het vertrek…</h2>
     <p>De quizmaster geeft zo het sein. Dan krijgt iedereen tegelijk vraag 1.</p>
     <p class="small" id="lc"></p>
-    <ul class="lob" id="ll"></ul>`;
+    <ul class="lob" id="ll"></ul>
+    <div id="qm"></div>`;
   lobbyList('#lc', '#ll');
+  qmBox();
 }
 
 function qmBox(){

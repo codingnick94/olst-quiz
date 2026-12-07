@@ -34,13 +34,13 @@ In Claude Code (web) kan het ook met `/squad <issuenummer>`.
 
 1. Kies in Render **New > Blueprint** en selecteer deze repository. Render leest `render.yaml` en maakt de dienst `olst-kaartquiz` aan.
 2. Zoek bij de dienst onder **Environment** de waarde van `HOST_PIN`. Dat is je quizmastercode.
-3. Open de `onrender.com`-link en controleer of de startpagina verschijnt. Stap in met een testnaam, klik op **Ik ben de quizmaster**, vul je code in en kijk of je testnaam in de lobby staat.
+3. Open de `onrender.com`-link en controleer of de startpagina verschijnt. Stap in met een testnaam. Je komt in de lobby. Klik daar op **Ik ben de quizmaster**, vul je code in en kijk of je testnaam in de lijst staat. Klik daarna op **Sessie wissen** om de testnaam weer weg te halen.
 
 ## Op de dag zelf
 
 - Open de link minstens 5 minuten vooraf. De gratis dienst slaapt na 15 minuten zonder verkeer, en wakker worden duurt ongeveer een minuut.
 - Laat je eigen tabblad open tot het einde. Slapen of een nieuwe push wist de stand, omdat de gratis dienst geen opslag bewaart.
-- Klik op **Ik ben de quizmaster**, vul je code in en klik op **Sessie wissen** om testdata weg te halen.
+- Klik op het startscherm of in de lobby op **Ik ben de quizmaster**, vul je code in en klik op **Sessie wissen** om testdata weg te halen.
 - Deel de link. Iedereen stapt in en wacht in de lobby. Klik op **Vertrek** en iedereen krijgt tegelijk vraag 1.
 
 ## Lokaal proberen

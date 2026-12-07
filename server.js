@@ -54,7 +54,8 @@ function isValidPin(pin) {
   const b = crypto.createHash('sha256').update(HOST_PIN).digest();
   return crypto.timingSafeEqual(a, b);
 }
-const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// Laatste waarde van X-Forwarded-For: die voegt de proxy van Render toe, de rest kan de client zelf meesturen.
+const clientIp = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',').pop().trim();
 const buckets = new Map();
 function limited(key, max, windowMs) {
   const now = Date.now();
