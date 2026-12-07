@@ -123,6 +123,10 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 .drop{animation:drop .5s cubic-bezier(.3,1.4,.6,1)}
 @keyframes drop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .small{font-size:13px;color:var(--soft)}
+.lob{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lob li{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 12px;border-radius:999px;background:var(--bg);border:2px solid var(--line);font-weight:600}
+.lnk{min-height:44px;margin-top:10px;padding:0 4px;border:0;background:none;color:var(--soft);font-size:15px;text-decoration:underline}
+.err{color:var(--pinkd);font-weight:600}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
@@ -179,8 +183,10 @@ const panel = $('#panel');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon = id => `<svg viewBox="0 0 40 40"><use href="#${id}"/></svg>`;
 let st, tick = null, db = null, uid = null, rows = [];
+// Servermodus: srv is null in artifact- en solomodus.
+let srv = null, view = 'start', ready = null;
 
-function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) return localStorage.removeItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
 function reset(){ st = {i:0, score:0, ok:0, kiwi:0, joker:true, name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[]}; }
 
@@ -203,6 +209,7 @@ function pins(active){
 function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cKiwi').textContent = st.kiwi; }
 
 function start(){
+  view = 'start';
   reset(); chips(); pins(null);
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
