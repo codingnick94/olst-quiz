@@ -123,6 +123,10 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 .drop{animation:drop .5s cubic-bezier(.3,1.4,.6,1)}
 @keyframes drop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .small{font-size:13px;color:var(--soft)}
+.lob{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.lob li{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 12px;border-radius:999px;background:var(--bg);border:2px solid var(--line);font-weight:600}
+.lnk{min-height:44px;margin-top:10px;padding:0 4px;border:0;background:none;color:var(--soft);font-size:15px;text-decoration:underline}
+.err{color:var(--pinkd);font-weight:600}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
@@ -179,8 +183,10 @@ const panel = $('#panel');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icon = id => `<svg viewBox="0 0 40 40"><use href="#${id}"/></svg>`;
 let st, tick = null, db = null, uid = null, rows = [];
+// Servermodus: srv is null in artifact- en solomodus.
+let srv = null, view = 'start', ready = null;
 
-function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) return localStorage.removeItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
 function reset(){ st = {i:0, score:0, ok:0, kiwi:0, joker:true, name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[]}; }
 
@@ -203,6 +209,7 @@ function pins(active){
 function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cKiwi').textContent = st.kiwi; }
 
 function start(){
+  view = 'start';
   reset(); chips(); pins(null);
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
@@ -212,16 +219,177 @@ function start(){
       <li>${icon('wafel')}<span>Eén keer trakteren: de stroopwafel-joker streept twee foute antwoorden weg.</span></li>
     </ul>
     <p>Goed antwoord = 100 punten, plus tot 100 bonuspunten voor snelheid.</p>
-    <form id="f"><label for="nm">Je naam</label><input id="nm" maxlength="30" autocomplete="nickname" value="${esc(st.name)}" required>
-    <div class="row"><button class="btn" type="submit">Instappen in Olst</button></div></form>`;
-  $('#f').addEventListener('submit', e => {
+    <form id="f"><label for="nm">Je naam</label><input id="nm" maxlength="24" autocomplete="nickname" value="${esc(st.name)}" required>
+    <div class="row"><button class="btn" type="submit" id="go">Instappen in Olst</button></div><p class="small err" id="ferr" role="alert"></p></form>
+    <div id="qm"></div>`;
+  $('#f').addEventListener('submit', async e => {
     e.preventDefault();
     const n = $('#nm').value.trim(); if (!n) return;
-    st.name = n; store('olstNaam', n); ask();
+    st.name = n; store('olstNaam', n);
+    $('#go').disabled = true;
+    await ready;
+    if (srv) srvJoin(n); else ask();
+  });
+  qmBox();
+}
+
+/* ---------- Servermodus: lobby en quizmaster ---------- */
+async function api(method, path, body){
+  const h = {};
+  if (srv.token) h['X-Player-Token'] = srv.token;
+  if (srv.pin) h['X-Host-Pin'] = srv.pin;
+  if (body) h['Content-Type'] = 'application/json';
+  const r = await fetch(path, {method, headers: h, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'});
+  let d = null; try { d = await r.json(); } catch(e){}
+  if (!r.ok) throw Object.assign(new Error((d && d.error) || 'De server is even niet bereikbaar. Probeer het zo nog eens.'), {status: r.status});
+  return d;
+}
+
+async function detect(){
+  if (!/^https?:$/.test(location.protocol)) return null;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+  try {
+    const tok = store('olstToken');
+    const r = await fetch('/api/state', {headers: tok ? {'X-Player-Token': tok} : {}, cache: 'no-store', signal: ac.signal});
+    if (r.status !== 200) return null;
+    const d = await r.json();
+    if (!d || d.app !== 'olst-kaartquiz') return null;
+    srv = {token: tok, pin: null, me: null, data: null, timer: null};
+    return d;
+  } catch(e){ return null; } finally { clearTimeout(t); }
+}
+
+function serverMode(d){
+  apply(d);
+  if (srv.me && view === 'start'){ st.name = srv.me.name; if (d.started) ask(); else lobby(); }
+  qmBox();
+  poll();
+}
+
+function poll(){
+  clearTimeout(srv.timer);
+  srv.timer = setTimeout(async () => {
+    try { apply(await api('GET', '/api/state')); } catch(e){}
+    poll();
+  }, document.hidden ? 6000 : 2000);
+}
+
+function apply(d){
+  srv.data = d;
+  if (srv.token && !d.me){
+    srv.token = null; store('olstToken', null);
+    if (view === 'lobby'){ start(); $('#ferr').textContent = 'De sessie is opnieuw begonnen. Stap opnieuw in.'; }
+  }
+  srv.me = d.me || null;
+  lobbyBoard();
+  if (view === 'lobby'){ if (d.started) ask(); else lobbyList('#lc', '#ll'); }
+  if (view === 'host') hostList();
+}
+
+function count(n){ return n === 0 ? 'Nog niemand ingestapt.' : n === 1 ? '1 reiziger ingestapt.' : `${n} reizigers ingestapt.`; }
+
+function lobbyList(c, l){
+  const ps = srv.data.players;
+  $(c).textContent = count(ps.length);
+  $(l).innerHTML = ps.map(p => `<li>${esc(p.name)}</li>`).join('');
+}
+
+function lobbyBoard(){
+  const d = srv.data;
+  $('#bh').textContent = 'Wie stapt er in?';
+  $('#bstat').textContent = count(d.players.length) + (d.started ? ' De trein is vertrokken.' : '');
+  $('#board').innerHTML = d.players.map((p, i) => `<li class="${srv.me && p.id === srv.me.id ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(p.name)}</span></li>`).join('');
+}
+
+async function srvJoin(n){
+  try {
+    if (!srv.me){
+      const r = await api('POST', '/api/join', {name: n});
+      srv.token = r.token; store('olstToken', r.token);
+    }
+    apply(await api('GET', '/api/state'));
+    if (!srv.me) throw new Error('Instappen lukte niet. Probeer het nog eens.');
+    if (srv.data.started) ask(); else lobby();
+  } catch(e){
+    if (view !== 'start') return;
+    $('#ferr').textContent = e.message || 'Instappen lukte niet. Probeer het nog eens.';
+    $('#go').disabled = false;
+  }
+}
+
+function lobby(){
+  view = 'lobby';
+  pins('station');
+  panel.innerHTML = `
+    <div class="meta"><span>Perron Olst</span><span>${esc(st.name)}</span></div>
+    <h2>Je zit in de trein. Wachten op het vertrek…</h2>
+    <p>De quizmaster geeft zo het sein. Dan krijgt iedereen tegelijk vraag 1.</p>
+    <p class="small" id="lc"></p>
+    <ul class="lob" id="ll"></ul>
+    <div id="qm"></div>`;
+  lobbyList('#lc', '#ll');
+  qmBox();
+}
+
+function qmBox(){
+  const b = $('#qm');
+  if (!b || !srv) return;
+  b.innerHTML = '<button class="lnk" type="button" id="qmb">Ik ben de quizmaster</button>';
+  $('#qmb').addEventListener('click', () => {
+    b.innerHTML = `<form id="qf"><label for="pin">Quizmastercode</label><input id="pin" type="password" autocomplete="off" required>
+      <div class="row"><button class="btn" type="submit" id="qgo">Open de lobby</button></div><p class="small err" id="qerr" role="alert"></p></form>`;
+    $('#pin').focus();
+    $('#qf').addEventListener('submit', async e => {
+      e.preventDefault();
+      const pin = $('#pin').value; if (!pin) return;
+      $('#qgo').disabled = true;
+      srv.pin = pin;
+      try {
+        const d = await api('GET', '/api/state');
+        if (!d.host) throw new Error('Deze quizmastercode klopt niet.');
+        apply(d); host();
+      } catch(err){
+        srv.pin = null;
+        $('#qerr').textContent = err.message;
+        $('#qgo').disabled = false;
+      }
+    });
   });
 }
 
+function host(){
+  view = 'host';
+  pins(null);
+  panel.innerHTML = `
+    <div class="meta"><span>Quizmaster</span><span id="hs"></span></div>
+    <h2>Wie zit er in de trein?</h2>
+    <p class="small" id="hc"></p>
+    <ul class="lob" id="hl"></ul>
+    <div class="row"><button class="btn" id="dep">Vertrek</button><button class="btn ghost" id="wipe">Sessie wissen</button></div>
+    <p class="small err" id="herr" role="alert"></p>`;
+  const act = async (path, btn) => {
+    $('#herr').textContent = ''; btn.disabled = true;
+    try { apply(await api('POST', path, {})); }
+    catch(e){ $('#herr').textContent = e.message; }
+    hostList();
+  };
+  $('#dep').addEventListener('click', e => act('/api/host/start', e.currentTarget));
+  $('#wipe').addEventListener('click', e => {
+    if (confirm('Alle spelers wissen en opnieuw beginnen?')) act('/api/host/reset', e.currentTarget);
+  });
+  hostList();
+}
+
+function hostList(){
+  if (view !== 'host') return;
+  lobbyList('#hc', '#hl');
+  $('#hs').textContent = srv.data.started ? 'Vertrokken' : 'Op het perron';
+  $('#dep').disabled = srv.data.started;
+  $('#wipe').disabled = false;
+}
+
 function ask(){
+  view = 'quiz';
   const q = Q[st.i];
   st.locked = false;
   st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5);
@@ -280,6 +448,7 @@ function answer(k){
 }
 
 function finish(){
+  view = 'end';
   pins(null);
   panel.innerHTML = `
     <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
@@ -330,7 +499,7 @@ async function connect(){
 }
 
 start();
-connect();
+ready = detect().then(d => { if (d) serverMode(d); else connect(); });
 }
 </script>
 </body>
