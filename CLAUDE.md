@@ -28,12 +28,16 @@ Een ticket is ready als:
 
 ## Projectregels
 
-- Alles zit in één bestand: `index.html` (HTML, CSS en JS inline). Geen build-stap, geen npm, geen frameworks.
+- Het spel zit in één bestand: `index.html` (HTML, CSS en JS inline). Daarnaast alleen `server.js` (Node 18+, alleen ingebouwde modules, geen npm-dependencies) en `render.yaml` (hosting op Render). Geen build-stap, geen npm, geen frameworks.
 - Externe bestanden alleen van cdnjs.cloudflare.com, cdn.jsdelivr.net of Google Fonts.
 - Mobiel eerst: moet goed werken op 360px breed. Knoppen minimaal 44px hoog.
 - Licht én donker thema moeten leesbaar blijven (CSS-variabelen met `light-dark()`).
 - Alle tekst voor spelers is Nederlands, kort en speels.
 - Vragen staan in de array `Q`, plekken op de kaart in het object `L`. Bij een nieuwe vraag: een bestaande plek gebruiken of een plek toevoegen aan `L` (coördinaten in de viewBox 0 0 360 440).
-- Tekst van spelers of uit de database altijd escapen (`esc()`) of via `textContent` zetten.
-- Het gedeelde scorebord gebruikt `window.claude.use('db')` en werkt alleen als de pagina als Claude-artifact draait. Elders (bijv. GitHub Pages) moet het spel gewoon werken zonder scorebord. Breek die terugval niet.
+- Tekst van spelers, uit de database of van de server altijd escapen (`esc()`) of via `textContent` zetten.
+- Het spel kent drie modi. `index.html` kiest bij het laden zelf (één `GET /api/state`):
+  - **Eigen server** (`node server.js`, bijv. op Render): lobby, treinen en scorebord via de server.
+  - **Claude-artifact**: het gedeelde scorebord gebruikt `window.claude.use('db')`.
+  - **Elders** (los bestand, GitHub Pages): solo, zonder lobby, treinen of scorebord.
+- In artifact- en solomodus moet het spel gewoon werken zonder server. Breek die terugval niet.
 - Huisstijl: Team Roze-roze (`--pink`), IJsselblauw, kiwigroen als accent; Barlow Condensed voor koppen, Barlow voor tekst.
