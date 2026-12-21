@@ -387,7 +387,7 @@ function answer(k){
   me(); chips(); if (st.i >= 2) pacs(true);
   const last = st.i === Q.length - 1;
   $('#fbx').innerHTML = `
-    <div class="fb ${good ? 'good' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <div class="fb ${good ? 'good' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De trein hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
     <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
   $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
   $('#nx').focus({preventScroll:true});
@@ -467,7 +467,7 @@ function reveal(late){
     if (kk === q.a) b.classList.add('right'); else if (kk === st.antwoord) b.classList.add('wrong');
   });
   $('#fbx').innerHTML = `
-    <div class="fb ${st.goed ? 'good' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <div class="fb ${st.goed ? 'good' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De trein hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
     <p class="small">${i === N - 1 ? 'Zo komt de eindstand.' : 'Nick start zo de volgende vraag.'}</p>`;
   me(); chips();
 }
@@ -569,7 +569,7 @@ function hostTick(){
 }
 
 // ---- Samenspel (gedeeld) ----
-// Pacman volgt alleen uit de gedeelde vraag en fase: tijdens vraag i op i-2, na de uitslag op i-1.
+// Trein volgt alleen uit de gedeelde vraag en fase: tijdens vraag i op i-2, na de uitslag op i-1.
 function livePac(merge){
   const i = gs ? gs.i : 0, f = gs ? gs.fase : '';
   st.pac = i < 2 ? -1 : f === 'vraag' ? i - 2 : f === 'uitslag' || f === 'klaar' ? i - 1 : -1;
