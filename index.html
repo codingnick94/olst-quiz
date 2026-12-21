@@ -267,7 +267,7 @@ function answer(k){
   if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; }
   st.res[st.i] = good;
   let hit = false;
-  if (st.i >= 2){ st.pac = st.i - 1; if (st.pac >= st.ok){ st.pen++; hit = true; } }
+  if (st.i >= 2){ st.pac = st.i - 1; if (!good && st.pac >= st.ok){ st.pen++; hit = true; } }
   panel.querySelectorAll('.opt').forEach(b => {
     b.disabled = true;
     const kk = +b.dataset.k;
