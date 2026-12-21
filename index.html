@@ -28,12 +28,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--pink);color:#fff}
 .top .cond{font-size:22px;letter-spacing:.01em}
 .top .sp{flex:1}
+.top .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <header class="top">
   <span class="cond">Olst kaartquiz · Team Roze</span>
   <span class="sp"></span>
-  <span class="chip" id="cScore">0 punten</span>
+  <span class="chips"><span class="chip" id="cScore">0 punten</span> <span class="chip" id="cPen">0 strafpunten</span></span>
 </header>
 
 <style>
@@ -50,6 +51,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .track .me{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
 .track .me circle{fill:var(--pink);stroke:var(--track);stroke-width:2.5}
 .track .me text{font:700 13px Barlow,sans-serif;fill:var(--ink);stroke:var(--track);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.track .pac{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
+.track .pac.off{display:none}
+.track .pac .u,.track .pac .l{transform-origin:0 0;fill:light-dark(#f5b301,#ffd23f)}
+.track .pac .o{fill:none;stroke:light-dark(#8a5a00,#140a10);stroke-width:2}
+.track .pac .u{animation:hapU .36s ease-in-out infinite alternate}
+.track .pac .l{animation:hapL .36s ease-in-out infinite alternate}
+.track .pac .ey{fill:#2b0f1f}
+.track .pac .bd{transform-origin:0 0}
+.track .pac.melt .bd{animation:melt .4s ease-in forwards}
+.track .pac.pop .bd{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hapU{from{transform:rotate(-34deg)}to{transform:rotate(0)}}
+@keyframes hapL{from{transform:rotate(34deg)}to{transform:rotate(0)}}
+@keyframes melt{to{transform:scale(.3);opacity:0}}
+@keyframes pop{from{transform:scale(.3)}60%{transform:scale(1.25)}to{transform:scale(1)}}
 </style>
 <main class="game">
 <div class="track" role="img" aria-label="Spoorbord: twee sporen, een wissel naar de finale en rechts de finish">
@@ -132,7 +147,7 @@ let st, tick = null, db = null, uid = null, rows = [];
 
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
-function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[]}; }
+function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[], pac:-1, pen:0}; }
 
 // Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
 const N = Q.length, W = Math.round(N * 3 / 4);
@@ -154,8 +169,17 @@ function track(){
     + `<rect class="fl" x="${fx}" y="${fy}" width="20" height="12"/>`
     + [0, 1].map(r => [0, 1].map(c => `<rect class="fl2" x="${fx + 5 + c * 10 - r * 5}" y="${fy + r * 6}" width="5" height="6"/>`).join('')).join('')
     + `<text class="lb" x="${fx + 10}" y="${fy - 6}" text-anchor="middle">Finish</text>`
+    + pacman('pT', 7) + pacman('pB', 7) + pacman('pF', 11)
     + `<g class="me" id="me"><circle r="7"/><text></text></g>`;
   t.innerHTML = h;
+}
+
+// Pacman (eigen ontwerp): twee kaakhelften die happen, bek naar rechts. Eerst de randen, dan de vulling erover.
+function pacman(id, r){
+  const up = `M${-r} 0A${r} ${r} 0 0 1 ${r} 0Z`, lo = `M${-r} 0A${r} ${r} 0 0 0 ${r} 0Z`;
+  return `<g class="pac off" id="${id}"><g class="bd">`
+    + `<path class="u o" d="${up}"/><path class="l o" d="${lo}"/><path class="l" d="${lo}"/>`
+    + `<g class="u"><path d="${up}"/><circle class="ey" cx="${r * .15}" cy="${-r * .5}" r="${r * .16}"/></g></g></g>`;
 }
 
 // Zet een dot (g met circle + text) op lijn/stap; naam via textContent.
@@ -172,10 +196,30 @@ function dot(g, line, step, name){
 
 function me(){ dot($('#me'), st.line, st.ok, st.name); }
 
-function chips(){ $('#cScore').textContent = st.score + ' punten'; }
+// Pacmans: st.pac < 0 = nog niet in beeld; < W = één per lijn; >= W = samen één grote op de finale.
+let mt = null;
+function pacs(merge){
+  clearTimeout(mt);
+  const T = $('#pT'), B = $('#pB'), F = $('#pF'), p = st.pac;
+  const put = (g, line, s) => { const [x, y] = pos(line, s); g.style.transform = `translate(${x}px, ${y}px)`; };
+  const show = (g, on) => { g.classList.toggle('off', !on); g.classList.remove('melt', 'pop'); };
+  if (p >= 0 && (p < W || (merge && p === W))){
+    put(T, 'top', p); put(B, 'bot', p); show(T, true); show(B, true); show(F, false);
+    if (p === W) mt = setTimeout(() => {
+      T.classList.add('melt'); B.classList.add('melt');
+      mt = setTimeout(() => { show(T, false); show(B, false); put(F, 'bot', W); show(F, true); F.classList.add('pop'); }, 400);
+    }, 750);
+    return;
+  }
+  show(T, false); show(B, false);
+  if (p >= 0) put(F, 'bot', p);
+  show(F, p >= W);
+}
+
+function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cPen').textContent = st.pen + (st.pen === 1 ? ' strafpunt' : ' strafpunten'); }
 
 function start(){
-  reset(); chips(); me();
+  reset(); chips(); me(); pacs();
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
     <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Race met je dot over het spoor naar de finish!</p>
@@ -193,6 +237,7 @@ function start(){
 function ask(){
   const q = Q[st.i];
   st.locked = false;
+  if (st.i >= 2 && st.pac < 0){ st.pac = 0; pacs(); }
   st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5);
   panel.innerHTML = `
     <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length}</span><span id="sec">20 s</span></div>
@@ -221,15 +266,17 @@ function answer(k){
   let pts = 0;
   if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; }
   st.res[st.i] = good;
+  let hit = false;
+  if (st.i >= 2){ st.pac = st.i - 1; if (st.pac >= st.ok){ st.pen++; hit = true; } }
   panel.querySelectorAll('.opt').forEach(b => {
     b.disabled = true;
     const kk = +b.dataset.k;
     if (kk === q.a) b.classList.add('right'); else if (kk === k) b.classList.add('wrong');
   });
-  me(); chips();
+  me(); chips(); if (st.i >= 2) pacs(true);
   const last = st.i === Q.length - 1;
   $('#fbx').innerHTML = `
-    <div class="fb ${good ? '' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${esc(q.u)}</div>
+    <div class="fb ${good ? '' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
     <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
   $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
   $('#nx').focus({preventScroll:true});
@@ -239,7 +286,7 @@ function finish(){
   panel.innerHTML = `
     <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
     <div class="big">${st.score}</div>
-    <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`}</p>
+    <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`} ${st.pen === 1 ? '1 strafpunt' : st.pen + ' strafpunten'}.</p>
     <p class="small" id="saved">Score opslaan…</p>
     <div class="row"><button class="btn" id="again">Nog een rit</button></div>`;
   $('#again').addEventListener('click', start);
