@@ -8,3 +8,4 @@ Eén regel per ticket dat de squad oppakt. Dit is het meetmateriaal voor de inno
 | 2026-12-21 | #3 Pacman per lijn en strafpunten | Ja (aannames uit PO-gesprek ingevuld) | 1 | Goedgekeurd, zelfde PR als #2 | PO-check: extra feedbacktekst en strafpunten blijven doorlopen als de pacman je eenmaal heeft |
 | 2026-12-21 | #3 vervolg: strafpunt alleen bij fout | Ja (PO-besluit na PR) | 1 | Goedgekeurd, zelfde PR | PO koos de spelregel |
 | 2026-12-21 | #4 Samen spelen: host-link en alle spelers live | Ja | 2 | Goedgekeurd na 1 herkansing (gemiste uitslag, drukte op één plek), zelfde PR | Niet getest tegen echte platform-db; rechten in artifact-instellingen door PO |
+| 2026-12-21 | #5 Eindstand: verste + minste straf | Ja (aannames: gedeelde winnaars, oud scorebord blijft) | 1 | Goedgekeurd, zelfde PR | PO-check: twee lijsten (eindstand en puntenscorebord) onder elkaar |

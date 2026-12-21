@@ -70,6 +70,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 @keyframes hapL{from{transform:rotate(34deg)}to{transform:rotate(0)}}
 @keyframes melt{to{transform:scale(.3);opacity:0}}
 @keyframes pop{from{transform:scale(.3)}60%{transform:scale(1.25)}to{transform:scale(1)}}
+.track .win circle{stroke:var(--kiwi);stroke-width:3;transform-origin:0 0;animation:win .5s ease-in-out infinite alternate}
+@keyframes win{from{transform:scale(1)}to{transform:scale(1.6)}}
 </style>
 <main class="game">
 <div class="track" role="img" aria-label="Spoorbord: twee sporen, een wissel naar de finale en rechts de finish">
@@ -109,6 +111,12 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 .plist .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plist .ok{font-weight:700;white-space:nowrap;color:var(--soft)}
 .plist .ok.in{color:var(--kiwi)}
+.stand{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.stand li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.stand li.me{outline:2px solid var(--pink)}
+.stand .rk{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;color:var(--pinkd);text-align:center}
+.stand .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
@@ -221,7 +229,8 @@ const og = new Map();
 function me(){
   const m = $('#me'), list = [];
   m.style.display = HOST ? 'none' : '';
-  if (!HOST) list.push({line:st.line, step:st.ok, name:st.name, g:m});
+  if (!HOST) list.push({id:uid, line:st.line, step:st.ok, name:st.name, g:m});
+  const win = new Set(gs && gs.fase === 'klaar' && (HOST || live()) ? stand().filter(p => p.rk === 1).map(p => p.id) : []);
   if (gs && (HOST || live())) ps.forEach(p => { if (p.ronde === gs.ronde && (HOST || p.id !== uid)) list.push({id:p.id, line:p.lijn, step:p.ok, name:p.naam}); });
   const cl = new Map(), keep = new Set();
   list.forEach(d => {
@@ -242,6 +251,7 @@ function me(){
       keep.add(d.id);
     }
     d.g = g;
+    g.classList.toggle('win', d.id != null && win.has(d.id));
   });
   // Per plek: dots minstens 10 px uit elkaar (smaller bij veel), eigen dot achteraan en bovenop.
   // Namen: bovenspoor 3 plekken (2 buiten, 1 binnen), onderspoor 2 (buiten, binnen), finale 1 (buiten); bij meer spelers wordt de laatste "+n" (finale: "naam +n").
@@ -354,15 +364,33 @@ function answer(k){
 }
 
 function finish(){
-  clearInterval(tick); st.wacht = false;
+  clearInterval(tick);
   panel.innerHTML = `
     <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
     <div class="big">${st.score}</div>
     <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`} ${st.pen === 1 ? '1 strafpunt' : st.pen + ' strafpunten'}.</p>
     <p class="small" id="saved">Score opslaan…</p>
-    ${live() ? '' : '<div class="row"><button class="btn" id="again">Nog een rit</button></div>'}`;
-  if (!live()) $('#again').addEventListener('click', start);
+    ${live() ? '<h2>Eindstand</h2><ol class="stand" id="stand"></ol>' : '<div class="row"><button class="btn" id="again">Nog een rit</button></div>'}`;
+  if (!live()) $('#again').addEventListener('click', start); else standUp();
   save();
+}
+
+// Eindstand van deze ronde: verste eerst, dan minste straf; gelijk op beide = gedeelde plek (1, 1, 3), daarbinnen op naam.
+// Bij een speler telt de eigen stand uit st (die is altijd bij), bij de host alleen de spelers-docs.
+function stand(){
+  const own = !HOST && live() && uid && st.ronde === gs.ronde;
+  const l = ps.filter(p => p.ronde === gs.ronde && !(own && p.id === uid)).map(p => ({id:p.id, naam:p.naam, ok:p.ok, pen:p.pen}));
+  if (own) l.push({id:uid, naam:st.name.slice(0, 30), ok:st.ok, pen:st.pen});
+  l.sort((a, b) => b.ok - a.ok || a.pen - b.pen || a.naam.localeCompare(b.naam, 'nl'));
+  l.forEach((p, k) => { const v = l[k - 1]; p.rk = k && v.ok === p.ok && v.pen === p.pen ? v.rk : k + 1; });
+  return l;
+}
+const standLi = l => l.map(p => `<li class="${!HOST && p.id === uid ? 'me' : ''}"><span class="rk">${p.rk}</span><span><span class="nm">${esc(p.naam || 'Anoniem')}</span>`
+  + `<span class="small">${p.ok === N ? 'Finish' : `stap ${p.ok} van ${N}`} · ${p.pen === 1 ? '1 strafpunt' : p.pen + ' strafpunten'}</span></span></li>`).join('');
+function standUp(){
+  const el = $('#stand'); if (!el || !gs) return;
+  const h = standLi(stand());
+  if (el.innerHTML !== h) el.innerHTML = h;
 }
 
 // ---- Samenspel (speler) ----
@@ -446,7 +474,7 @@ function render(){
     join();
   }
   const key = gs.fase + ':' + gs.i;
-  if (key === st.view) return;
+  if (key === st.view){ if (gs.fase === 'klaar') standUp(); return; }
   const was = st.view, b = st.beantwoord; st.view = key; st.i = gs.i;
   if (b >= 0 && st.verwerkt < b && (b < gs.i || (gs.fase !== 'vraag' && b === gs.i))){ settle(b); me(); chips(); }
   if (gs.fase === 'lobby') wait('Wacht tot Nick start…');
@@ -491,11 +519,12 @@ function hostView(){
   const binnen = pl.filter(p => p.beantwoord === i).length;
   const head = !gs ? 'Nog geen spel open' : f === 'lobby' ? `Lobby · ${pl.length} ${pl.length === 1 ? 'speler' : 'spelers'}`
     : f === 'vraag' ? `Vraag ${i + 1} van ${N} · ${binnen}/${pl.length} binnen` : f === 'uitslag' ? `Uitslag vraag ${i + 1} van ${N}` : 'Spel afgelopen';
-  const b = f === 'klaar' ? ['open', 'Nieuw spel openen', ''] : f === 'lobby' ? ['go', 'Start', ''] : f === 'vraag' ? ['show', 'Toon antwoord', ' ghost'] : ['next', i + 1 < N ? 'Volgende vraag' : 'Naar de eindstand', ''];
+  const b = f === 'klaar' ? ['open', gs ? 'Nieuw spel' : 'Nieuw spel openen', ''] : f === 'lobby' ? ['go', 'Start', ''] : f === 'vraag' ? ['show', 'Toon antwoord', ' ghost'] : ['next', i + 1 < N ? 'Volgende vraag' : 'Naar de eindstand', ''];
   const h = `<div class="meta"><span>Host · Nick</span><span>${gs ? 'Ronde ' + gs.ronde : ''}</span></div>
     <h2>${head}</h2>
+    ${gs && f === 'klaar' ? `<ol class="stand">${standLi(stand())}</ol>` : ''}
     <div class="row"><button class="btn${b[2]}" id="hb">${b[1]}</button></div>
-    <ul class="plist">${pl.map(p => `<li class="c${hue(p.id)}"><span class="sw"></span><span class="nm">${esc(p.naam || 'Anoniem')}</span>${q ? (p.beantwoord === i ? '<span class="ok in">✓ binnen</span>' : '<span class="ok">denkt na…</span>') : ''}</li>`).join('') || (gs && f !== 'klaar' ? '<li>Nog niemand ingestapt.</li>' : '')}</ul>`;
+    ${gs && f === 'klaar' ? '' : `<ul class="plist">${pl.map(p => `<li class="c${hue(p.id)}"><span class="sw"></span><span class="nm">${esc(p.naam || 'Anoniem')}</span>${q ? (p.beantwoord === i ? '<span class="ok in">✓ binnen</span>' : '<span class="ok">denkt na…</span>') : ''}</li>`).join('') || (gs ? '<li>Nog niemand ingestapt.</li>' : '')}</ul>`}`;
   if (h === hostHtml) return;
   hostHtml = h; panel.innerHTML = h;
   $('#hb').addEventListener('click', () => hostDo(b[0]));
