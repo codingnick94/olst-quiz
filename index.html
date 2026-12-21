@@ -12,7 +12,7 @@
    PICTURE: twee sporen met dwarsstreepjes, een wissel naar de finale en een finishvlag
    COLOUR and TYPE: Team Roze-roze leidt, IJsselblauw en weidegroen ondersteunen, kiwigroen als accent; Barlow Condensed + Barlow
    LAYOUT: bord (sticky) boven en vraag eronder op de telefoon; naast elkaar vanaf 860px, scorebord eronder */
-:root{color-scheme:light dark;--bg:light-dark(#fff5f9,#1b0f16);--ink:light-dark(#2b0f1f,#fbe9f2);--soft:light-dark(#7d5469,#c8a3b6);--card:light-dark(#fff,#27161f);--line:light-dark(#f2d2e1,#45293a);--pink:light-dark(#e0187a,#ff4f9e);--pinkd:light-dark(#a80c58,#ff8cbf);--kiwi:light-dark(#4f8f1c,#8fcf4a);--rail:light-dark(#3b2633,#ead7e1);--track:light-dark(#fff,#140a10)}
+:root{color-scheme:light dark;--bg:light-dark(#fff5f9,#1b0f16);--ink:light-dark(#2b0f1f,#fbe9f2);--soft:light-dark(#7d5469,#c8a3b6);--card:light-dark(#fff,#27161f);--line:light-dark(#f2d2e1,#45293a);--pink:light-dark(#e0187a,#ff4f9e);--pinkd:light-dark(#a80c58,#ff8cbf);--kiwi:light-dark(#4f8f1c,#8fcf4a);--green:light-dark(#2e7d18,#8fcf4a);--red:light-dark(#c62828,#ff6b6b);--rail:light-dark(#3b2633,#ead7e1);--track:light-dark(#fff,#140a10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -90,16 +90,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .opt{min-height:52px;text-align:start;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:17px;transition:border-color .2s,background .2s}
 .opt:hover:not(:disabled){border-color:var(--pink)}
 .opt:disabled{cursor:default}
-.opt.right{border-color:var(--pink);background:var(--pink);color:#fff}
+.opt.right{border-color:var(--green);background:var(--green);color:light-dark(#fff,#132408)}
 .opt.pick{border-color:var(--pink)}
-.opt.wrong{border-color:var(--kiwi);background:light-dark(#eef7e2,#24331a)}
+.opt.wrong{border-color:var(--red);background:light-dark(#fdeaea,#3a1518)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px}
 .btn.ghost svg{width:24px;height:24px}
 .btn:disabled{opacity:.4;cursor:default}
 .fb{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bg);border-left:5px solid var(--pink)}
-.fb.bad{border-left-color:var(--kiwi)}
+.fb.good{border-left-color:var(--green)}
+.fb.bad{border-left-color:var(--red)}
 .fb b{display:block;font-size:18px}
 label{font-weight:600;display:block;margin-top:18px}
 input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
@@ -357,7 +358,7 @@ function answer(k){
   me(); chips(); if (st.i >= 2) pacs(true);
   const last = st.i === Q.length - 1;
   $('#fbx').innerHTML = `
-    <div class="fb ${good ? '' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <div class="fb ${good ? 'good' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
     <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
   $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
   $('#nx').focus({preventScroll:true});
@@ -437,7 +438,7 @@ function reveal(late){
     if (kk === q.a) b.classList.add('right'); else if (kk === st.antwoord) b.classList.add('wrong');
   });
   $('#fbx').innerHTML = `
-    <div class="fb ${st.goed ? '' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <div class="fb ${st.goed ? 'good' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
     <p class="small">${i === N - 1 ? 'Zo komt de eindstand.' : 'Nick start zo de volgende vraag.'}</p>`;
   me(); chips();
 }
