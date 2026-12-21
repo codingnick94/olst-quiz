@@ -51,6 +51,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .track .me{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
 .track .me circle{fill:var(--pink);stroke:var(--track);stroke-width:2.5}
 .track .me text{font:700 13px Barlow,sans-serif;fill:var(--ink);stroke:var(--track);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.track .ot{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
+.track .ot circle{fill:var(--c);stroke:var(--track);stroke-width:2}
+.track .ot text{font:600 11px Barlow,sans-serif;fill:var(--ink);stroke:var(--track);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.c0{--c:light-dark(#1d6fb8,#5aa9f0)}.c1{--c:light-dark(#3f7f12,#8fcf4a)}.c2{--c:light-dark(#c25a00,#ff9a3d)}.c3{--c:light-dark(#6b3fb5,#b18cff)}
+.c4{--c:light-dark(#0b7a71,#3fd0c2)}.c5{--c:light-dark(#7a4f22,#d0a070)}.c6{--c:light-dark(#4a5568,#a7b4c8)}.c7{--c:light-dark(#2f3fa0,#8b9bff)}
 .track .pac{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
 .track .pac.off{display:none}
 .track .pac .u,.track .pac .l{transform-origin:0 0;fill:light-dark(#f5b301,#ffd23f)}
@@ -84,6 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .opt:hover:not(:disabled){border-color:var(--pink)}
 .opt:disabled{cursor:default}
 .opt.right{border-color:var(--pink);background:var(--pink);color:#fff}
+.opt.pick{border-color:var(--pink)}
 .opt.wrong{border-color:var(--kiwi);background:light-dark(#eef7e2,#24331a)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
@@ -97,6 +103,12 @@ label{font-weight:600;display:block;margin-top:18px}
 input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
 .big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(64px,14vw,96px);line-height:1;color:var(--pinkd);font-variant-numeric:tabular-nums}
 .small{font-size:13px;color:var(--soft)}
+.plist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.plist .sw{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.plist .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .ok{font-weight:700;white-space:nowrap;color:var(--soft)}
+.plist .ok.in{color:var(--kiwi)}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
@@ -144,10 +156,16 @@ const $ = s => document.querySelector(s);
 const panel = $('#panel');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let st, tick = null, db = null, uid = null, rows = [];
+// Samenspel: ?host = Nick bedient het spel. gs = game/state, ps = alle spelers-docs (gefilterd op gs.ronde bij gebruik).
+const HOST = new URLSearchParams(location.search).has('host');
+let gs = null, ps = [], gKey = '', hq = null;
+const num = (v, z = 0) => { const n = v == null || v === '' ? NaN : Number(v); return Number.isFinite(n) ? n : z; };
+const live = () => st.mode === 'live';
 
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
-function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[], pac:-1, pen:0}; }
+function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[], ordI:-1, pac:-1, pen:0,
+  mode:(st && st.mode) || 'solo', ronde:-1, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:'', wacht:false}; }
 
 // Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
 const N = Q.length, W = Math.round(N * 3 / 4);
@@ -170,7 +188,7 @@ function track(){
     + [0, 1].map(r => [0, 1].map(c => `<rect class="fl2" x="${fx + 5 + c * 10 - r * 5}" y="${fy + r * 6}" width="5" height="6"/>`).join('')).join('')
     + `<text class="lb" x="${fx + 10}" y="${fy - 6}" text-anchor="middle">Finish</text>`
     + pacman('pT', 7) + pacman('pB', 7) + pacman('pF', 11)
-    + `<g class="me" id="me"><circle r="7"/><text></text></g>`;
+    + `<g id="others"></g><g class="me" id="me"><circle r="7"/><text></text></g>`;
   t.innerHTML = h;
 }
 
@@ -183,18 +201,64 @@ function pacman(id, r){
 }
 
 // Zet een dot (g met circle + text) op lijn/stap; naam via textContent.
-function dot(g, line, step, name){
-  const [x, y] = pos(line, step);
+// dx = verschuiving binnen een groepje dots op dezelfde plek; lx = naam terug naar het midden van het groepje.
+// slot: 0 = buiten het spoor, 1 = tweede rij buiten, 2 = binnen (tussen de sporen). Alles blijft binnen de viewBox.
+function dot(g, line, step, name, dx = 0, slot = 0, lx = 0){
+  const [x0, y] = pos(line, step), x = x0 + dx, top = y === Y.top;
   g.style.transform = `translate(${x}px, ${y}px)`;
   const t = g.querySelector('text');
   t.textContent = name || '';
   t.setAttribute('text-anchor', 'middle');
-  t.setAttribute('y', y === Y.top ? -13 : 23);
+  t.setAttribute('y', slot === 2 ? (top ? 21 : -13) : slot === 1 ? -27 : (top ? -13 : 23));
   let w = 0; try { w = t.getComputedTextLength(); } catch(e){}
-  t.setAttribute('x', Math.min(Math.max(0, 4 - (x - w / 2)), 356 - (x + w / 2)));
+  const cx = x + lx;
+  t.setAttribute('x', lx + Math.min(Math.max(0, 4 - (cx - w / 2)), 356 - (cx + w / 2)));
 }
 
-function me(){ dot($('#me'), st.line, st.ok, st.name); }
+// Alle dots: eigen dot (roze, bovenop) plus in samenspel de andere spelers van deze ronde in een vaste kleur per uid.
+const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; };
+const og = new Map();
+function me(){
+  const m = $('#me'), list = [];
+  m.style.display = HOST ? 'none' : '';
+  if (!HOST) list.push({line:st.line, step:st.ok, name:st.name, g:m});
+  if (gs && (HOST || live())) ps.forEach(p => { if (p.ronde === gs.ronde && (HOST || p.id !== uid)) list.push({id:p.id, line:p.lijn, step:p.ok, name:p.naam}); });
+  const cl = new Map(), keep = new Set();
+  list.forEach(d => {
+    d.key = pos(d.line, d.step).join();
+    if (!cl.has(d.key)) cl.set(d.key, []);
+    cl.get(d.key).push(d);
+    let g = d.g;
+    if (!g){
+      g = og.get(d.id);
+      if (!g){
+        g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'ot c' + hue(d.id));
+        const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 5);
+        g.append(c, document.createElementNS(NS, 'text'));
+        const [x, y] = pos(d.line, d.step); g.style.transform = `translate(${x}px, ${y}px)`;
+        $('#others').append(g); og.set(d.id, g);
+      }
+      keep.add(d.id);
+    }
+    d.g = g;
+  });
+  // Per plek: dots minstens 10 px uit elkaar (smaller bij veel), eigen dot achteraan en bovenop.
+  // Namen: bovenspoor 3 plekken (2 buiten, 1 binnen), onderspoor 2 (buiten, binnen), finale 1 (buiten); bij meer spelers wordt de laatste "+n" (finale: "naam +n").
+  cl.forEach(c => {
+    const n = c.length, fin = c[0].step >= W, S = fin ? [0] : c[0].line === 'top' ? [0, 2, 1] : [0, 2];
+    const sp = n > 1 ? Math.min(10, 70 / (n - 1)) : 0, half = (n - 1) / 2 * sp, x0 = pos(c[0].line, c[0].step)[0];
+    const sh = Math.max(0, 10 + half - x0) + Math.min(0, 350 - half - x0); // groepje binnen het bord houden
+    c.filter(d => d.g !== m).concat(c.filter(d => d.g === m)).forEach((d, p) => { d.dx = sh + (p - (n - 1) / 2) * sp; });
+    c.forEach((d, j) => {
+      let slot = j < S.length ? S[j] : -1, txt = slot < 0 ? '' : d.name;
+      if (n > S.length && j === S.length - 1) txt = (j ? '' : d.name + ' ') + '+' + (n - j - (j ? 0 : 1));
+      if (n === 1 && !fin && d.g !== m && d.step % 2) slot = 2;
+      dot(d.g, d.line, d.step, txt, d.dx, slot, sh - d.dx);
+    });
+  });
+  og.forEach((g, id) => { if (!keep.has(id)){ g.remove(); og.delete(id); } });
+}
 
 // Pacmans: st.pac < 0 = nog niet in beeld; < W = één per lijn; >= W = samen één grote op de finale.
 let mt = null;
@@ -219,7 +283,7 @@ function pacs(merge){
 function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cPen').textContent = st.pen + (st.pen === 1 ? ' strafpunt' : ' strafpunten'); }
 
 function start(){
-  reset(); chips(); me(); pacs();
+  reset(); chips(); me(); if (live()) livePac(false); else pacs();
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
     <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Race met je dot over het spoor naar de finish!</p>
@@ -230,22 +294,15 @@ function start(){
   $('#f').addEventListener('submit', e => {
     e.preventDefault();
     const n = $('#nm').value.trim(); if (!n) return;
-    st.name = n; store('olstNaam', n); me(); ask();
+    st.name = n; store('olstNaam', n); me();
+    if (live()){ st.wacht = true; render(); } else ask();
   });
 }
 
 function ask(){
-  const q = Q[st.i];
   st.locked = false;
-  if (st.i >= 2 && st.pac < 0){ st.pac = 0; pacs(); }
-  st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5);
-  panel.innerHTML = `
-    <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length}</span><span id="sec">20 s</span></div>
-    <div class="bar"><i id="tb"></i></div>
-    <h2>${esc(q.q)}</h2>
-    <div class="opts">${st.ord.map(k => `<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div>
-    <div id="fbx"></div>`;
-  panel.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.k)));
+  if (!live() && st.i >= 2 && st.pac < 0){ st.pac = 0; pacs(); }
+  paint();
   st.t0 = performance.now();
   clearInterval(tick);
   tick = setInterval(() => {
@@ -257,9 +314,23 @@ function ask(){
   panel.scrollIntoView({block:'nearest', behavior:'smooth'});
 }
 
+// Vraag st.i tekenen; de volgorde van de opties blijft gelijk zolang het dezelfde vraag is.
+function paint(){
+  const q = Q[st.i];
+  if (st.ordI !== st.i){ st.ordI = st.i; st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5); }
+  panel.innerHTML = `
+    <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length}</span><span id="sec">20 s</span></div>
+    <div class="bar"><i id="tb"></i></div>
+    <h2>${esc(q.q)}</h2>
+    <div class="opts">${st.ord.map(k => `<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div>
+    <div id="fbx"></div>`;
+  panel.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.k)));
+}
+
 function answer(k){
   if (st.locked) return;
   st.locked = true; clearInterval(tick);
+  if (live()) return given(k);
   const q = Q[st.i];
   const left = Math.max(0, DUR - (performance.now() - st.t0));
   const good = k === q.a;
@@ -283,14 +354,216 @@ function answer(k){
 }
 
 function finish(){
+  clearInterval(tick); st.wacht = false;
   panel.innerHTML = `
     <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
     <div class="big">${st.score}</div>
     <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`} ${st.pen === 1 ? '1 strafpunt' : st.pen + ' strafpunten'}.</p>
     <p class="small" id="saved">Score opslaan…</p>
-    <div class="row"><button class="btn" id="again">Nog een rit</button></div>`;
-  $('#again').addEventListener('click', start);
+    ${live() ? '' : '<div class="row"><button class="btn" id="again">Nog een rit</button></div>'}`;
+  if (!live()) $('#again').addEventListener('click', start);
   save();
+}
+
+// ---- Samenspel (speler) ----
+// Antwoord vastleggen; uitslag en verwerking pas als de host die toont.
+function given(k){
+  const left = Math.max(0, DUR - (performance.now() - st.t0)), good = k === Q[st.i].a;
+  store('olstPts', [st.ronde, st.i, good ? 100 + Math.round(100 * left / DUR) : 0].join());
+  st.beantwoord = st.i; st.antwoord = k; st.goed = good; putMe();
+  shut();
+}
+
+// Vraag op slot, eigen keuze gemarkeerd, nog geen goed antwoord.
+function shut(){
+  clearInterval(tick); st.locked = true;
+  panel.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (+b.dataset.k === st.antwoord) b.classList.add('pick'); });
+  $('#fbx').innerHTML = `<div class="fb"><b>${st.antwoord < 0 ? 'Tijd om!' : 'Antwoord binnen!'} Wachten op de rest…</b></div>`;
+}
+
+// Resultaat van beantwoorde vraag i één keer verwerken in ok/score/pen (ook als de uitslag gemist is).
+function settle(i){
+  if (st.verwerkt >= i || st.beantwoord !== i) return;
+  const sp = String(store('olstPts') || '').split(',');
+  const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
+  if (st.goed){ st.ok++; st.score += pts || 100; }
+  else if (i >= 2 && i - 1 >= st.ok) st.pen++;
+  st.verwerkt = i; putMe();
+}
+
+// Uitslag van vraag st.i, met eigen feedback.
+function reveal(late){
+  const i = st.i, q = Q[i];
+  clearInterval(tick);
+  if (late && st.beantwoord !== i){ st.beantwoord = i; st.antwoord = -1; st.goed = false; }
+  const sp = String(store('olstPts') || '').split(',');
+  const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
+  settle(i);
+  const hit = i >= 2 && !st.goed && i - 1 >= st.ok;
+  if (st.ordI !== i || !panel.querySelector('.opt')) paint();
+  st.locked = true;
+  $('#sec').textContent = ''; $('#tb').style.transform = 'scaleX(0)';
+  panel.querySelectorAll('.opt').forEach(b => {
+    const kk = +b.dataset.k;
+    b.disabled = true; b.classList.remove('pick');
+    if (kk === q.a) b.classList.add('right'); else if (kk === st.antwoord) b.classList.add('wrong');
+  });
+  $('#fbx').innerHTML = `
+    <div class="fb ${st.goed ? '' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De pacman hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <p class="small">${i === N - 1 ? 'Zo komt de eindstand.' : 'Nick start zo de volgende vraag.'}</p>`;
+  me(); chips();
+}
+
+function wait(t){
+  clearInterval(tick);
+  panel.innerHTML = `<h1>Instappen!</h1><p>Je dot staat op het spoor, <b>${esc(st.name)}</b>.</p><p>${t}</p>`;
+}
+
+function waitOpen(){
+  panel.innerHTML = `<h1>Nog even geduld</h1><p>Er is nog geen spel open. Wacht tot Nick een spel opent…</p>
+    <div class="row"><button class="btn ghost" id="solo">Solo spelen</button></div>`;
+  $('#solo').addEventListener('click', solo);
+}
+
+function solo(){ st.mode = 'solo'; me(); start(); }
+
+function join(){
+  Object.assign(st, {ronde:gs.ronde, line:Math.random() < .5 ? 'top' : 'bot', ok:0, pen:0, score:0, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:''});
+  putMe(); chips(); me();
+}
+
+function resume(m){
+  Object.assign(st, {ronde:m.ronde, name:m.naam, line:m.lijn, ok:m.ok, pen:m.pen, score:m.score, beantwoord:m.beantwoord, antwoord:m.antwoord, goed:m.goed, verwerkt:m.verwerkt, wacht:true, view:''});
+  saved = JSON.stringify(mine()); chips(); me();
+}
+
+// Scherm volgen bij de gedeelde fase; alleen opnieuw tekenen als fase of vraag verandert.
+function render(){
+  if (!live()) return;
+  if (!gs || st.ronde !== gs.ronde){
+    if (!st.wacht) return;
+    if (!gs || gs.fase === 'klaar'){ if (st.view !== 'open'){ st.view = 'open'; waitOpen(); } return; }
+    join();
+  }
+  const key = gs.fase + ':' + gs.i;
+  if (key === st.view) return;
+  const was = st.view, b = st.beantwoord; st.view = key; st.i = gs.i;
+  if (b >= 0 && st.verwerkt < b && (b < gs.i || (gs.fase !== 'vraag' && b === gs.i))){ settle(b); me(); chips(); }
+  if (gs.fase === 'lobby') wait('Wacht tot Nick start…');
+  else if (gs.fase === 'vraag'){ ask(); if (st.beantwoord === gs.i) shut(); }
+  else if (gs.fase === 'uitslag'){
+    if (st.beantwoord === gs.i || was === 'vraag:' + gs.i) reveal(was === 'vraag:' + gs.i);
+    else wait('Je stapt in bij de volgende vraag.');
+  }
+  else finish();
+}
+
+// Eigen spelers-doc: alleen schrijven bij verandering, writes na elkaar.
+let saved = '', wq = Promise.resolve();
+const mine = () => ({ronde:st.ronde, naam:st.name.slice(0, 30), lijn:st.line, ok:st.ok, pen:st.pen, score:st.score, beantwoord:st.beantwoord, antwoord:st.antwoord, goed:st.goed, verwerkt:st.verwerkt});
+function putMe(){
+  if (!db || !uid) return;
+  const d = mine(), j = JSON.stringify(d);
+  if (j === saved) return;
+  saved = j;
+  wq = wq.then(() => db.collection('spelers').doc(uid).set(d)).catch(() => { saved = ''; });
+}
+
+// ---- Samenspel (host) ----
+let gq = Promise.resolve();
+function setGame(g){
+  gs = g; sync();
+  gq = gq.then(() => db.collection('game').doc('state').set(g)).catch(() => {});
+}
+
+function hostDo(a){
+  const r = gs ? gs.ronde : 0, i = gs ? gs.i : 0, f = gs ? gs.fase : 'klaar';
+  if (a === 'open' && f === 'klaar') setGame({ronde:r + 1, fase:'lobby', i:0});
+  else if (a === 'go' && f === 'lobby') setGame({ronde:r, fase:'vraag', i:0});
+  else if (a === 'show' && f === 'vraag') setGame({ronde:r, fase:'uitslag', i});
+  else if (a === 'next' && f === 'uitslag') setGame(i + 1 < N ? {ronde:r, fase:'vraag', i:i + 1} : {ronde:r, fase:'klaar', i});
+}
+
+let hostHtml = '';
+function hostView(){
+  const f = gs ? gs.fase : 'klaar', i = gs ? gs.i : 0, q = f === 'vraag' || f === 'uitslag';
+  const pl = gs ? ps.filter(p => p.ronde === gs.ronde) : [];
+  const binnen = pl.filter(p => p.beantwoord === i).length;
+  const head = !gs ? 'Nog geen spel open' : f === 'lobby' ? `Lobby · ${pl.length} ${pl.length === 1 ? 'speler' : 'spelers'}`
+    : f === 'vraag' ? `Vraag ${i + 1} van ${N} · ${binnen}/${pl.length} binnen` : f === 'uitslag' ? `Uitslag vraag ${i + 1} van ${N}` : 'Spel afgelopen';
+  const b = f === 'klaar' ? ['open', 'Nieuw spel openen', ''] : f === 'lobby' ? ['go', 'Start', ''] : f === 'vraag' ? ['show', 'Toon antwoord', ' ghost'] : ['next', i + 1 < N ? 'Volgende vraag' : 'Naar de eindstand', ''];
+  const h = `<div class="meta"><span>Host · Nick</span><span>${gs ? 'Ronde ' + gs.ronde : ''}</span></div>
+    <h2>${head}</h2>
+    <div class="row"><button class="btn${b[2]}" id="hb">${b[1]}</button></div>
+    <ul class="plist">${pl.map(p => `<li class="c${hue(p.id)}"><span class="sw"></span><span class="nm">${esc(p.naam || 'Anoniem')}</span>${q ? (p.beantwoord === i ? '<span class="ok in">✓ binnen</span>' : '<span class="ok">denkt na…</span>') : ''}</li>`).join('') || (gs && f !== 'klaar' ? '<li>Nog niemand ingestapt.</li>' : '')}</ul>`;
+  if (h === hostHtml) return;
+  hostHtml = h; panel.innerHTML = h;
+  $('#hb').addEventListener('click', () => hostDo(b[0]));
+}
+
+// Host-klok: uitslag zodra iedereen binnen is, of DUR + 2 s nadat de vraag (bij deze host) begon.
+function hostTick(){
+  if (st.mode !== 'host' || !gs || gs.fase !== 'vraag') return;
+  if (!hq || hq.r !== gs.ronde || hq.i !== gs.i) hq = {r:gs.ronde, i:gs.i, t0:performance.now()};
+  const pl = ps.filter(p => p.ronde === gs.ronde);
+  if ((pl.length && pl.every(p => p.beantwoord === gs.i)) || performance.now() - hq.t0 >= DUR + 2000) setGame({ronde:gs.ronde, fase:'uitslag', i:gs.i});
+}
+
+// ---- Samenspel (gedeeld) ----
+// Pacman volgt alleen uit de gedeelde vraag en fase: tijdens vraag i op i-2, na de uitslag op i-1.
+function livePac(merge){
+  const i = gs ? gs.i : 0, f = gs ? gs.fase : '';
+  st.pac = i < 2 ? -1 : f === 'vraag' ? i - 2 : f === 'uitslag' || f === 'klaar' ? i - 1 : -1;
+  pacs(merge);
+}
+
+function sync(){
+  const k = gs ? [gs.ronde, gs.fase, gs.i].join() : '';
+  if (k !== gKey){ gKey = k; livePac(!!gs && gs.fase === 'uitslag'); }
+  me();
+  if (st.mode === 'host'){ hostTick(); hostView(); } else render();
+}
+
+const readGame = s => {
+  if (!s.exists) return null;
+  const d = s.data() || {};
+  return {ronde:num(d.ronde), fase:['lobby', 'vraag', 'uitslag', 'klaar'].includes(d.fase) ? d.fase : 'klaar', i:Math.min(Math.max(0, Math.floor(num(d.i))), N - 1)};
+};
+const readSpeler = (id, d) => ({id, ronde:num(d.ronde), naam:String(d.naam ?? '').slice(0, 30), lijn:d.lijn === 'bot' ? 'bot' : 'top',
+  ok:Math.min(Math.max(0, Math.floor(num(d.ok))), N), pen:Math.max(0, num(d.pen)), score:Math.max(0, num(d.score)),
+  beantwoord:num(d.beantwoord, -1), antwoord:num(d.antwoord, -1), goed:d.goed === true, verwerkt:num(d.verwerkt, -1)});
+
+function connecting(){
+  st.mode = 'connecting';
+  panel.innerHTML = `<h1>Al het moois begint in Olst</h1><p>Verbinden met het spel…</p><p class="small" id="slow"></p>
+    ${HOST ? '' : '<div class="row"><button class="btn ghost" id="solo">Solo spelen</button></div>'}`;
+  if (!HOST) $('#solo').addEventListener('click', solo);
+  setTimeout(() => { const el = $('#slow'); if (el && st.mode === 'connecting') el.textContent = HOST ? 'Dit duurt even. Nog even geduld…' : 'Dit duurt even. Niet wachten? Speel solo.'; }, 10000);
+}
+
+function noLive(){
+  if (st.mode !== 'connecting') return;
+  if (HOST){ st.mode = 'host'; panel.innerHTML = '<h1>Hostscherm</h1><p>Host werkt alleen in de gedeelde versie.</p>'; return; }
+  solo();
+}
+
+function goLive(){
+  let gotG = false, gotS = false;
+  const fresh = s => !(s.metadata && s.metadata.fromCache);
+  const step = () => {
+    if (st.mode === 'connecting'){
+      if (!(gotG && gotS)) return;
+      if (HOST){ st.mode = 'host'; setInterval(hostTick, 250); }
+      else {
+        st.mode = 'live';
+        const m = ps.find(p => p.id === uid);
+        if (gs && m && m.ronde === gs.ronde) resume(m); else start();
+      }
+    }
+    if (st.mode === 'host' || live()) sync();
+  };
+  db.collection('game').doc('state').onSnapshot(s => { if (fresh(s)) gotG = true; gs = readGame(s); step(); }, noLive);
+  db.collection('spelers').onSnapshot(s => { if (fresh(s)) gotS = true; ps = s.docs.map(x => readSpeler(x.id, x.data() || {})); step(); }, noLive);
 }
 
 async function save(){
@@ -315,10 +588,10 @@ function board(){
 
 async function connect(){
   const off = t => { $('#bstat').textContent = t; };
-  if (!(window.claude && window.claude.use)){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); return; }
+  if (!(window.claude && window.claude.use)){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); noLive(); return; }
   try {
     const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); return; }
+    if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); noLive(); return; }
     db = d;
     if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
     const timer = setTimeout(() => off('Scorebord nog niet bereikbaar…'), 10000);
@@ -327,11 +600,14 @@ async function connect(){
       rows = snap.docs.map(x => Object.assign({id: x.id}, x.data()));
       board();
     }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); });
-  } catch(e){ off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); }
+    if (HOST || uid) goLive(); else noLive();
+  } catch(e){ off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); noLive(); }
 }
 
 track();
-start();
+reset();
+if (HOST) $('.chips').style.display = 'none';
+if (window.claude && window.claude.use) connecting(); else if (HOST){ st.mode = 'connecting'; noLive(); } else start();
 connect();
 }
 </script>

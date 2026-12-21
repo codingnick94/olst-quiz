@@ -7,3 +7,4 @@ Eén regel per ticket dat de squad oppakt. Dit is het meetmateriaal voor de inno
 | 2026-12-21 | #2 Spoorbord in plaats van de kaart (solo) | Nee: 3 vragen (aantal vragen in Q, kiwi/joker-zinnen, scorebord); PO koos alle 15, rest volgens voorstel | 1 | Goedgekeurd, PR | PO-antwoord op aantal vragen; PO-check op ingekorte uitleg Q[1]/Q[13] en scorebord als artifact |
 | 2026-12-21 | #3 Pacman per lijn en strafpunten | Ja (aannames uit PO-gesprek ingevuld) | 1 | Goedgekeurd, zelfde PR als #2 | PO-check: extra feedbacktekst en strafpunten blijven doorlopen als de pacman je eenmaal heeft |
 | 2026-12-21 | #3 vervolg: strafpunt alleen bij fout | Ja (PO-besluit na PR) | 1 | Goedgekeurd, zelfde PR | PO koos de spelregel |
+| 2026-12-21 | #4 Samen spelen: host-link en alle spelers live | Ja | 2 | Goedgekeurd na 1 herkansing (gemiste uitslag, drukte op één plek), zelfde PR | Niet getest tegen echte platform-db; rechten in artifact-instellingen door PO |
