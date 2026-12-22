@@ -126,6 +126,23 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 .stand .rk{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;color:var(--pinkd);text-align:center}
 .stand .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stand .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Telefoon: kop, bord, vraag, 4 antwoorden en uitleg in één scherm (#13) */
+@media(max-width:859px){
+  .top{padding:8px max(4vw,14px);gap:4px 12px}
+  .top .cond{font-size:19px}
+  .chip{padding:2px 10px;font-size:14px}
+  .game{gap:10px}
+  .track svg{max-height:max(32vw,112px)}
+  .panel{scroll-margin-top:136px}
+  .panel:has(.opts){padding:12px 14px 14px}
+  .panel:has(.opts) h2{font-size:22px;margin:4px 0 10px}
+  .bar{margin-top:6px}
+  .opts{gap:6px}
+  .opt{min-height:44px;padding:8px 14px;font-size:16px;line-height:1.25}
+  .fb{margin-top:8px;padding:8px 12px;font-size:15px;line-height:1.35}
+  .fb b{font-size:16px}
+  .fb + .small{margin:6px 0 0}
+}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
