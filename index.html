@@ -536,6 +536,15 @@ function hostDo(a){
   else if (a === 'go' && f === 'lobby') setGame({ronde:r, fase:'vraag', i:0});
   else if (a === 'show' && f === 'vraag') setGame({ronde:r, fase:'uitslag', i});
   else if (a === 'next' && f === 'uitslag') setGame(i + 1 < N ? {ronde:r, fase:'vraag', i:i + 1} : {ronde:r, fase:'klaar', i});
+  else if (a === 'restart' && f !== 'klaar') setGame({ronde:r + 1, fase:'lobby', i:0});
+}
+
+// Opnieuw beginnen: eerste tik zet de knop 4 s in bevestigingsstand, pas een tweede tik binnen die tijd herstart.
+let hrT = null;
+function hostRestart(){
+  if (hrT){ clearTimeout(hrT); hrT = null; hostDo('restart'); hostView(); return; }
+  hrT = setTimeout(() => { hrT = null; hostView(); }, 4000);
+  hostView();
 }
 
 let hostHtml = '';
@@ -549,11 +558,12 @@ function hostView(){
   const h = `<div class="meta"><span>Host · Nick</span><span>${gs ? 'Ronde ' + gs.ronde : ''}</span></div>
     <h2>${head}</h2>
     ${gs && f === 'klaar' ? `<ol class="stand">${standLi(stand())}</ol>` : ''}
-    <div class="row"><button class="btn${b[2]}" id="hb">${b[1]}</button></div>
+    <div class="row"><button class="btn${b[2]}" id="hb">${b[1]}</button>${gs && f !== 'klaar' ? `<button class="btn ghost" id="hr">${hrT ? 'Zeker weten? Tik nog eens' : 'Opnieuw beginnen'}</button>` : ''}</div>
     ${gs && f === 'klaar' ? '' : `<ul class="plist">${pl.map(p => `<li class="c${hue(p.id)}"><span class="sw"></span><span class="nm">${esc(p.naam || 'Anoniem')}</span>${q ? (p.beantwoord === i ? '<span class="ok in">✓ binnen</span>' : '<span class="ok">denkt na…</span>') : ''}</li>`).join('') || (gs ? '<li>Nog niemand ingestapt.</li>' : '')}</ul>`}`;
   if (h === hostHtml) return;
   hostHtml = h; panel.innerHTML = h;
   $('#hb').addEventListener('click', () => hostDo(b[0]));
+  if ($('#hr')) $('#hr').addEventListener('click', hostRestart);
 }
 
 // Host-klok: uitslag zodra iedereen binnen is, of DUR + 2 s nadat de vraag (bij deze host) begon.
