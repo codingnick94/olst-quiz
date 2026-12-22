@@ -1,6 +1,6 @@
 # Olst kaartquiz — gebouwd door een AI-squad
 
-Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon en racen over een spoorbord naar de finish; elk goed antwoord is een stap vooruit, vanaf vraag 3 jaagt er een trein achter je aan.
+Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon en racen over een spoorbord naar de finish; elk goed antwoord is een stap vooruit, vanaf vraag 4 jaagt er een trein achter je aan.
 Product Owner: Nick. Hij schrijft de tickets (GitHub-issues), prioriteert en merget. De squad merget nooit zelf.
 
 ## Squad-werkwijze (altijd volgen bij een ticket)
@@ -35,5 +35,5 @@ Een ticket is ready als:
 - Alle tekst voor spelers is Nederlands, kort en speels.
 - Vragen staan in de array `Q`. Het spoorbord groeit mee met het aantal vragen in `Q` (één stap per vraag).
 - Tekst van spelers of uit de database altijd escapen (`esc()`) of via `textContent` zetten.
-- Samenspel en scorebord werken op twee manieren: als Claude-artifact via `window.claude.use('db')`, of via `server.js` op Render. Zonder beide (bijv. GitHub Pages of een los bestand) moet het spel solo blijven werken. Breek die terugval niet.
+- Het spel is alleen samen te spelen (geen solo), op twee manieren: als Claude-artifact via `window.claude.use('db')`, of via `server.js` op Render. Zonder beide (bijv. GitHub Pages of een los bestand) toont de pagina een korte melding met de link naar de Render-versie.
 - Huisstijl: Team Roze-roze (`--pink`), IJsselblauw, kiwigroen als accent; Barlow Condensed voor koppen, Barlow voor tekst.

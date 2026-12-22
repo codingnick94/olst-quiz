@@ -102,6 +102,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .opt.wrong{border-color:var(--red);background:light-dark(#fdeaea,#3a1518)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px}
 .btn.ghost svg{width:24px;height:24px}
 .btn:disabled{opacity:.4;cursor:default}
@@ -181,7 +182,7 @@ const live = () => st.mode === 'live';
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
 function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[], ordI:-1, pac:-1, pen:0,
-  mode:(st && st.mode) || 'solo', ronde:-1, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:'', wacht:false}; }
+  mode:(st && st.mode) || '', ronde:-1, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:'', wacht:false}; }
 
 // Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
 const N = Q.length, W = Math.round(N * 3 / 4);
@@ -325,7 +326,7 @@ function pacs(merge){
 function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cPen').textContent = st.pen + (st.pen === 1 ? ' strafpunt' : ' strafpunten'); }
 
 function start(){
-  reset(); chips(); me(); if (live()) livePac(false); else pacs();
+  reset(); chips(); me(); livePac(false);
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
     <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Race met je dot over het spoor naar de finish!</p>
@@ -337,13 +338,12 @@ function start(){
     e.preventDefault();
     const n = $('#nm').value.trim(); if (!n) return;
     st.name = n; store('olstNaam', n); me();
-    if (live()){ st.wacht = true; render(); } else ask();
+    st.wacht = true; render();
   });
 }
 
 function ask(){
   st.locked = false;
-  if (!live() && st.i >= P && st.pac < 0){ st.pac = 0; pacs(); }
   paint();
   st.t0 = performance.now();
   clearInterval(tick);
@@ -372,27 +372,7 @@ function paint(){
 function answer(k){
   if (st.locked) return;
   st.locked = true; clearInterval(tick);
-  if (live()) return given(k);
-  const q = Q[st.i];
-  const left = Math.max(0, DUR - (performance.now() - st.t0));
-  const good = k === q.a;
-  let pts = 0;
-  if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; }
-  st.res[st.i] = good;
-  let hit = false;
-  if (st.i >= P){ st.pac = st.i - P + 1; if (!good && st.pac >= st.ok){ st.pen++; hit = true; } }
-  panel.querySelectorAll('.opt').forEach(b => {
-    b.disabled = true;
-    const kk = +b.dataset.k;
-    if (kk === q.a) b.classList.add('right'); else if (kk === k) b.classList.add('wrong');
-  });
-  me(); chips(); if (st.i >= P) pacs(true);
-  const last = st.i === Q.length - 1;
-  $('#fbx').innerHTML = `
-    <div class="fb ${good ? 'good' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De trein hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
-    <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
-  $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
-  $('#nx').focus({preventScroll:true});
+  given(k);
 }
 
 function finish(){
@@ -402,8 +382,8 @@ function finish(){
     <div class="big">${st.score}</div>
     <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`} ${st.pen === 1 ? '1 strafpunt' : st.pen + ' strafpunten'}.</p>
     <p class="small" id="saved">Score opslaan…</p>
-    ${live() ? '<h2>Eindstand</h2><ol class="stand" id="stand"></ol>' : '<div class="row"><button class="btn" id="again">Nog een rit</button></div>'}`;
-  if (!live()) $('#again').addEventListener('click', start); else standUp();
+    <h2>Eindstand</h2><ol class="stand" id="stand"></ol>`;
+  standUp();
   save();
 }
 
@@ -480,12 +460,8 @@ function wait(t){
 }
 
 function waitOpen(){
-  panel.innerHTML = `<h1>Nog even geduld</h1><p>Er is nog geen spel open. Wacht tot Nick een spel opent…</p>
-    <div class="row"><button class="btn ghost" id="solo">Solo spelen</button></div>`;
-  $('#solo').addEventListener('click', solo);
+  panel.innerHTML = `<h1>Nog even geduld</h1><p>Er is nog geen spel open. Wacht tot Nick een spel opent…</p>`;
 }
-
-function solo(){ st.mode = 'solo'; me(); start(); }
 
 function join(){
   Object.assign(st, {ronde:gs.ronde, line:Math.random() < .5 ? 'top' : 'bot', ok:0, pen:0, score:0, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:''});
@@ -596,16 +572,16 @@ const readSpeler = (id, d) => ({id, ronde:num(d.ronde), naam:String(d.naam ?? ''
 
 function connecting(){
   st.mode = 'connecting';
-  panel.innerHTML = `<h1>Al het moois begint in Olst</h1><p>Verbinden met het spel…</p><p class="small" id="slow"></p>
-    ${HOST ? '' : '<div class="row"><button class="btn ghost" id="solo">Solo spelen</button></div>'}`;
-  if (!HOST) $('#solo').addEventListener('click', solo);
-  setTimeout(() => { const el = $('#slow'); if (el && st.mode === 'connecting') el.textContent = HOST ? 'Dit duurt even. Nog even geduld…' : 'Dit duurt even. Niet wachten? Speel solo.'; }, 10000);
+  panel.innerHTML = `<h1>Al het moois begint in Olst</h1><p>Verbinden met het spel…</p><p class="small" id="slow"></p>`;
+  setTimeout(() => { const el = $('#slow'); if (el && st.mode === 'connecting') el.textContent = HOST ? 'Dit duurt even. Nog even geduld…' : 'De server wordt even wakker geschud. Nog heel even, dan rijden we!'; }, 10000);
 }
 
 function noLive(){
   if (st.mode !== 'connecting') return;
   if (HOST){ st.mode = 'host'; panel.innerHTML = '<h1>Hostscherm</h1><p>Host werkt alleen in de gedeelde versie.</p>'; return; }
-  solo();
+  st.mode = 'off'; me();
+  panel.innerHTML = `<h1>Alleen samen te spelen</h1><p>Deze quiz rijd je samen met de groep. Stap in via de gedeelde versie:</p>
+    <div class="row"><a class="btn" href="https://olst-pacman-live.onrender.com">Naar de quiz</a></div>`;
 }
 
 function goLive(){
@@ -623,13 +599,22 @@ function goLive(){
     }
     if (st.mode === 'host' || live()) sync();
   };
-  db.collection('game').doc('state').onSnapshot(s => { if (fresh(s)) gotG = true; gs = readGame(s); step(); }, noLive);
-  db.collection('spelers').onSnapshot(s => { if (fresh(s)) gotS = true; ps = s.docs.map(x => readSpeler(x.id, x.data() || {})); step(); }, noLive);
+  // Verbinding kwijt: na ~3 s opnieuw inschrijven op beide.
+  let un = [], again = null;
+  const lost = () => { if (!again) again = setTimeout(() => { again = null; sub(); }, 3000); };
+  const sub = () => {
+    un.forEach(u => { try { if (typeof u === 'function') u(); } catch(e){} });
+    try {
+      un = [db.collection('game').doc('state').onSnapshot(s => { if (fresh(s)) gotG = true; gs = readGame(s); step(); }, lost),
+        db.collection('spelers').onSnapshot(s => { if (fresh(s)) gotS = true; ps = s.docs.map(x => readSpeler(x.id, x.data() || {})); step(); }, lost)];
+    } catch(e){ lost(); }
+  };
+  sub();
 }
 
 async function save(){
   const msg = t => { const el = $('#saved'); if (el) el.textContent = t; };
-  if (!db || !uid){ msg('Het gedeelde scorebord is in deze weergave niet beschikbaar. Laat je scherm zien aan de quizmaster.'); return; }
+  if (!db || !uid) return;
   try {
     const ref = db.collection('scores').doc(uid);
     const cur = await ref.get();
@@ -649,12 +634,19 @@ function board(){
 
 // Samenspel via server.js (bijv. op Render): zelfde vorm als de artifact-db, gevoed door één SSE-stream.
 async function serverDb(){
-  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60000);
-  try {
-    const r = await fetch('/api/all', {signal:ac.signal, cache:'no-store'});
-    const j = r.ok ? await r.json() : null;
-    if (!j || j.app !== 'olst-quiz') return null;
-  } catch(e){ return null; } finally { clearTimeout(t); }
+  // Time-out, netwerkfout of 5xx (server wordt wakker): na ~3 s opnieuw. Een echt ander antwoord (404, HTML): geen olst-server.
+  for (;;){
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60000);
+    try {
+      const r = await fetch('/api/all', {signal:ac.signal, cache:'no-store'});
+      if (r.status < 500){
+        const j = r.ok ? await r.json() : null;
+        if (!j || j.app !== 'olst-quiz') return null;
+        break;
+      }
+    } catch(e){ if (e instanceof SyntaxError) return null; } finally { clearTimeout(t); }
+    await new Promise(res => setTimeout(res, 3000));
+  }
   const C = {}, subs = new Set();
   let es = null, got = false, last = 0;
   const call = async (m, c, id, d) => {
@@ -674,8 +666,8 @@ async function serverDb(){
       if (m.t === 'all'){ ['game', 'spelers', 'scores'].forEach(c => { C[c] = new Map(Object.entries((m.data || {})[c] || {})); }); got = true; fire(); }
       else if (m.t === 'put' && got && C[m.c] instanceof Map){ if (m.d == null) C[m.c].delete(m.id); else C[m.c].set(m.id, m.d); fire(m.c); }
     };
-    // Bij een gesloten stream zelf opnieuw verbinden; lukte het nooit, dan de fout-callbacks.
-    es.onerror = () => { if (es.readyState !== 2) return; if (got) setTimeout(open, 3000); else subs.forEach(s => s.err && s.err()); };
+    // Bij een gesloten stream zelf opnieuw verbinden, ook als het nog nooit lukte.
+    es.onerror = () => { if (es.readyState === 2) setTimeout(open, 3000); };
   }
   // Weg of weer terug (netwerk, scherm uit, stille stream): opnieuw verbinden, dan komt eerst de volledige stand.
   addEventListener('offline', () => { if (es) es.close(); });
@@ -715,12 +707,12 @@ async function connect(){
   try {
     if (window.claude && window.claude.use){
       const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-      if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); noLive(); return; }
+      if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt.'); noLive(); return; }
       db = d;
       if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
     } else {
       const d = /^https?:$/.test(location.protocol) ? await serverDb() : null;
-      if (!d){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); noLive(); return; }
+      if (!d){ off('Geen gedeeld scorebord in deze weergave.'); noLive(); return; }
       db = d; uid = ownId();
     }
     const timer = setTimeout(() => off('Scorebord nog niet bereikbaar…'), 10000);
@@ -728,15 +720,15 @@ async function connect(){
       if (!snap.metadata.fromCache) clearTimeout(timer);
       rows = snap.docs.map(x => Object.assign({id: x.id}, x.data()));
       board();
-    }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); });
+    }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar.'); });
     if (HOST || uid) goLive(); else noLive();
-  } catch(e){ off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); noLive(); }
+  } catch(e){ if (st.mode === 'connecting'){ off('Verbinden lukt nog niet. Opnieuw proberen…'); setTimeout(connect, 3000); } }
 }
 
 track();
 reset();
 if (HOST) $('.chips').style.display = 'none';
-if ((window.claude && window.claude.use) || /^https?:$/.test(location.protocol)) connecting(); else if (HOST){ st.mode = 'connecting'; noLive(); } else start();
+if ((window.claude && window.claude.use) || /^https?:$/.test(location.protocol)) connecting(); else { st.mode = 'connecting'; noLive(); }
 connect();
 }
 </script>
