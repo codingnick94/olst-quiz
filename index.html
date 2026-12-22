@@ -185,6 +185,8 @@ function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'b
 
 // Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
 const N = Q.length, W = Math.round(N * 3 / 4);
+// Eerste vraag met trein (0-based): 3 = vraag 4. Tijdens vraag i staat de trein op i - P, na de uitslag op i - P + 1.
+const P = 3;
 const X = s => 24 + s * (312 - 24) / N, Y = {top:56, bot:106};
 const NS = 'http://www.w3.org/2000/svg';
 const pos = (line, step) => [X(step), step >= W ? Y.bot : Y[line]];
@@ -341,7 +343,7 @@ function start(){
 
 function ask(){
   st.locked = false;
-  if (!live() && st.i >= 2 && st.pac < 0){ st.pac = 0; pacs(); }
+  if (!live() && st.i >= P && st.pac < 0){ st.pac = 0; pacs(); }
   paint();
   st.t0 = performance.now();
   clearInterval(tick);
@@ -378,13 +380,13 @@ function answer(k){
   if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; }
   st.res[st.i] = good;
   let hit = false;
-  if (st.i >= 2){ st.pac = st.i - 1; if (!good && st.pac >= st.ok){ st.pen++; hit = true; } }
+  if (st.i >= P){ st.pac = st.i - P + 1; if (!good && st.pac >= st.ok){ st.pen++; hit = true; } }
   panel.querySelectorAll('.opt').forEach(b => {
     b.disabled = true;
     const kk = +b.dataset.k;
     if (kk === q.a) b.classList.add('right'); else if (kk === k) b.classList.add('wrong');
   });
-  me(); chips(); if (st.i >= 2) pacs(true);
+  me(); chips(); if (st.i >= P) pacs(true);
   const last = st.i === Q.length - 1;
   $('#fbx').innerHTML = `
     <div class="fb ${good ? 'good' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De trein hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
@@ -445,7 +447,7 @@ function settle(i){
   const sp = String(store('olstPts') || '').split(',');
   const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
   if (st.goed){ st.ok++; st.score += pts || 100; }
-  else if (i >= 2 && i - 1 >= st.ok) st.pen++;
+  else if (i >= P && i - P + 1 >= st.ok) st.pen++;
   st.verwerkt = i; putMe();
 }
 
@@ -457,7 +459,7 @@ function reveal(late){
   const sp = String(store('olstPts') || '').split(',');
   const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
   settle(i);
-  const hit = i >= 2 && !st.goed && i - 1 >= st.ok;
+  const hit = i >= P && !st.goed && i - P + 1 >= st.ok;
   if (st.ordI !== i || !panel.querySelector('.opt')) paint();
   st.locked = true;
   $('#sec').textContent = ''; $('#tb').style.transform = 'scaleX(0)';
@@ -569,10 +571,10 @@ function hostTick(){
 }
 
 // ---- Samenspel (gedeeld) ----
-// Trein volgt alleen uit de gedeelde vraag en fase: tijdens vraag i op i-2, na de uitslag op i-1.
+// Trein volgt alleen uit de gedeelde vraag en fase: vanaf vraag P tijdens vraag i op i-P, na de uitslag op i-P+1.
 function livePac(merge){
   const i = gs ? gs.i : 0, f = gs ? gs.fase : '';
-  st.pac = i < 2 ? -1 : f === 'vraag' ? i - 2 : f === 'uitslag' || f === 'klaar' ? i - 1 : -1;
+  st.pac = i < P ? -1 : f === 'vraag' ? i - P : f === 'uitslag' || f === 'klaar' ? i - P + 1 : -1;
   pacs(merge);
 }
 

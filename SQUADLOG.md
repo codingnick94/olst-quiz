@@ -13,3 +13,4 @@ Eén regel per ticket dat de squad oppakt. Dit is het meetmateriaal voor de inno
 | 2026-12-21 | #9 Spoorbord: stations Wijhe en Olst, seinen, happende trein | Ja (bron: schets PO) | 1 | Goedgekeurd, zelfde PR | PO koos meldtekst 'De trein hapt je!'; seinen 252/246 onder elkaar i.p.v. naast elkaar |
 | 2026-12-21 | #9 vervolg: meldtekst 'De trein hapt je!' | Ja (PO-besluit) | 1 | Goedgekeurd, zelfde PR | — |
 | 2026-12-22 | #10 Samen spelen op Render, zonder Claude-artifact | Ja (PO-besluiten: nieuwe web service, geheime host-link, gratis plan) | 2 | Goedgekeurd na 1 herkansing (PATCH-groei, streamlimiet), zelfde PR | PO paste CLAUDE.md aan (server.js toegestaan); niet getest op echte Render |
+| 2026-12-22 | #11 Treinen pas vanaf vraag 4 | Ja | 1 | Goedgekeurd in 1 ronde, zelfde PR | Startmoment in één constante P; max 12 strafpunten |
