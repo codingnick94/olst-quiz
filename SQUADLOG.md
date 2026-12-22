@@ -18,3 +18,4 @@ Eén regel per ticket dat de squad oppakt. Dit is het meetmateriaal voor de inno
 | 2026-12-22 | #14 Trein vanaf vraag 5, wissel eerder | Ja (PO koos 'Wissel eerder') | 1 | Goedgekeurd in 1 ronde, zelfde PR | W = max(round(N/2), N-P-2): bij 15 vragen W=9, samensmelten na vraag 13 |
 | 2026-12-22 | #13 Vraagscherm compacter op mobiel | Ja | 1 | Goedgekeurd in 1 ronde, zelfde PR | Alleen CSS onder 860px; Q8 op 390×664 nog 9px marge |
 | 2026-12-22 | #15 Host kan altijd opnieuw beginnen | Ja | 1 | Goedgekeurd in 1 ronde, zelfde PR | Bevestiging met tweede tik binnen 4 s (geen confirm, werkt ook in artifact) |
+| 2026-12-22 | #6 De definitieve 15 vragen | Ja (vragen letterlijk van PO) | 1 | Goedgekeurd in 1 ronde, zelfde PR | Foute datums bij 3/8/9/12 verzonnen op verzoek PO; kleine spellingcorrecties |
