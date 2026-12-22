@@ -645,14 +645,82 @@ function board(){
   ol.innerHTML = rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name || 'Anoniem')}</span><span class="pt">${esc(Number(r.score) || 0)}</span></li>`).join('');
 }
 
+// Samenspel via server.js (bijv. op Render): zelfde vorm als de artifact-db, gevoed door één SSE-stream.
+async function serverDb(){
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60000);
+  try {
+    const r = await fetch('/api/all', {signal:ac.signal, cache:'no-store'});
+    const j = r.ok ? await r.json() : null;
+    if (!j || j.app !== 'olst-quiz') return null;
+  } catch(e){ return null; } finally { clearTimeout(t); }
+  const C = {}, subs = new Set();
+  let es = null, got = false, last = 0;
+  const call = async (m, c, id, d) => {
+    const r = await fetch('/api/' + encodeURIComponent(c) + '/' + encodeURIComponent(id), {method:m, cache:'no-store',
+      headers:d ? {'Content-Type':'application/json'} : {}, body:d ? JSON.stringify(d) : undefined});
+    if (!r.ok) throw new Error('server ' + r.status);
+    return r.json();
+  };
+  const snap = (id, d) => ({id, exists:d != null, data:() => d ?? undefined, metadata:{fromCache:false}});
+  const fire = c => subs.forEach(s => { if (!c || s.c === c) s.run(); });
+  function open(){
+    if (es) es.close();
+    es = new EventSource('/api/stream');
+    es.onmessage = e => {
+      last = Date.now();
+      let m; try { m = JSON.parse(e.data); } catch(x){ return; }
+      if (m.t === 'all'){ ['game', 'spelers', 'scores'].forEach(c => { C[c] = new Map(Object.entries((m.data || {})[c] || {})); }); got = true; fire(); }
+      else if (m.t === 'put' && got && C[m.c] instanceof Map){ if (m.d == null) C[m.c].delete(m.id); else C[m.c].set(m.id, m.d); fire(m.c); }
+    };
+    // Bij een gesloten stream zelf opnieuw verbinden; lukte het nooit, dan de fout-callbacks.
+    es.onerror = () => { if (es.readyState !== 2) return; if (got) setTimeout(open, 3000); else subs.forEach(s => s.err && s.err()); };
+  }
+  // Weg of weer terug (netwerk, scherm uit, stille stream): opnieuw verbinden, dan komt eerst de volledige stand.
+  addEventListener('offline', () => { if (es) es.close(); });
+  addEventListener('online', () => { if (es) open(); });
+  document.addEventListener('visibilitychange', () => { if (es && document.visibilityState === 'visible') open(); });
+  setInterval(() => { if (es && got && Date.now() - last > 60000) open(); }, 10000);
+  const listen = (c, run, err) => {
+    const s = {c, run:() => { if (got) run(C[c] || new Map()); }, err};
+    subs.add(s); if (es) s.run(); else open();
+    return () => subs.delete(s);
+  };
+  const query = (c, f, dir, n) => ({
+    orderBy:(f2, d2) => query(c, f2, d2, n), limit:n2 => query(c, f, dir, n2),
+    onSnapshot:(cb, err) => listen(c, m => {
+      let docs = [...m].map(([id, d]) => snap(id, d));
+      if (f) docs.sort((a, b) => (num(b.data()[f]) - num(a.data()[f])) * (dir === 'desc' ? 1 : -1));
+      cb({docs:n ? docs.slice(0, n) : docs, metadata:{fromCache:false}});
+    }, err),
+    doc:id => ({
+      get:async () => snap(id, (await call('GET', c, id)).d),
+      set:d => call('PUT', c, id, d), update:d => call('PATCH', c, id, d), delete:() => call('DELETE', c, id),
+      onSnapshot:(cb, err) => listen(c, m => cb(snap(id, m.get(id))), err)
+    })
+  });
+  return {collection:c => query(c)};
+}
+
+// Speler-id zonder account: bewaard in localStorage; zonder localStorage een id voor deze sessie.
+function ownId(){
+  let id = store('olstId');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id || '')){ id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store('olstId', id); }
+  return id;
+}
+
 async function connect(){
   const off = t => { $('#bstat').textContent = t; };
-  if (!(window.claude && window.claude.use)){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); noLive(); return; }
   try {
-    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); noLive(); return; }
-    db = d;
-    if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
+    if (window.claude && window.claude.use){
+      const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); noLive(); return; }
+      db = d;
+      if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
+    } else {
+      const d = /^https?:$/.test(location.protocol) ? await serverDb() : null;
+      if (!d){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); noLive(); return; }
+      db = d; uid = ownId();
+    }
     const timer = setTimeout(() => off('Scorebord nog niet bereikbaar…'), 10000);
     db.collection('scores').orderBy('score', 'desc').limit(25).onSnapshot(snap => {
       if (!snap.metadata.fromCache) clearTimeout(timer);
@@ -666,7 +734,7 @@ async function connect(){
 track();
 reset();
 if (HOST) $('.chips').style.display = 'none';
-if (window.claude && window.claude.use) connecting(); else if (HOST){ st.mode = 'connecting'; noLive(); } else start();
+if ((window.claude && window.claude.use) || /^https?:$/.test(location.protocol)) connecting(); else if (HOST){ st.mode = 'connecting'; noLive(); } else start();
 connect();
 }
 </script>
