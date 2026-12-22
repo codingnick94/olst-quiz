@@ -1,6 +1,6 @@
 # Olst kaartquiz — gebouwd door een AI-squad
 
-Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon en racen over een spoorbord naar de finish; elk goed antwoord is een stap vooruit, vanaf vraag 4 jaagt er een trein achter je aan.
+Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon en racen over een spoorbord naar de finish; elk goed antwoord is een stap vooruit, vanaf vraag 5 jaagt er een trein achter je aan.
 Product Owner: Nick. Hij schrijft de tickets (GitHub-issues), prioriteert en merget. De squad merget nooit zelf.
 
 ## Squad-werkwijze (altijd volgen bij een ticket)

@@ -185,9 +185,10 @@ function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'b
   mode:(st && st.mode) || '', ronde:-1, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:'', wacht:false}; }
 
 // Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
-const N = Q.length, W = Math.round(N * 3 / 4);
-// Eerste vraag met trein (0-based): 3 = vraag 4. Tijdens vraag i staat de trein op i - P, na de uitslag op i - P + 1.
-const P = 3;
+// Eerste vraag met trein (0-based): 4 = vraag 5. Tijdens vraag i staat de trein op i - P, na de uitslag op i - P + 1.
+const N = Q.length, P = 4;
+// Wissel zo dat de treinen samensmelten na de uitslag van vraag N - 2 (stap N - P - 2), maar nooit vóór de helft van het bord.
+const W = Math.max(Math.round(N / 2), N - P - 2);
 const X = s => 24 + s * (312 - 24) / N, Y = {top:56, bot:106};
 const NS = 'http://www.w3.org/2000/svg';
 const pos = (line, step) => [X(step), step >= W ? Y.bot : Y[line]];
