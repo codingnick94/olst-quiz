@@ -8,11 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: feestelijk afscheid van Team Roze, snel en speels, gemaakt voor de telefoon
-   IDEA: een geïllustreerde dorpskaart van Olst als spelbord; elke vraag laat een pin oplichten
-   PICTURE: Olst met de IJssel, het dubbelspoor Deventer–Zwolle, het station en pinnen die roze of kiwigroen kleuren
+   IDEA: een spoorbord als racebaan; elk goed antwoord rijdt je dot één stap richting de finish
+   PICTURE: twee sporen met dwarsstreepjes, een wissel naar de finale en een finishvlag
    COLOUR and TYPE: Team Roze-roze leidt, IJsselblauw en weidegroen ondersteunen, kiwigroen als accent; Barlow Condensed + Barlow
-   LAYOUT: kaart boven en vraag eronder op de telefoon; naast elkaar vanaf 860px, scorebord eronder */
-:root{color-scheme:light dark;--bg:light-dark(#fff5f9,#1b0f16);--ink:light-dark(#2b0f1f,#fbe9f2);--soft:light-dark(#7d5469,#c8a3b6);--card:light-dark(#fff,#27161f);--line:light-dark(#f2d2e1,#45293a);--pink:light-dark(#e0187a,#ff4f9e);--pinkd:light-dark(#a80c58,#ff8cbf);--kiwi:light-dark(#4f8f1c,#8fcf4a);--river:light-dark(#86bddc,#2d6d92);--land:light-dark(#eef3df,#1d2619);--meadow:light-dark(#d6e7bd,#283722);--town:light-dark(#f8e2d5,#3b2a2d);--rail:light-dark(#3b2633,#ead7e1);--dike:light-dark(#c9a27a,#8a6a4a)}
+   LAYOUT: bord (sticky) boven en vraag eronder op de telefoon; naast elkaar vanaf 860px, scorebord eronder */
+:root{color-scheme:light dark;--bg:light-dark(#fff5f9,#1b0f16);--ink:light-dark(#2b0f1f,#fbe9f2);--soft:light-dark(#7d5469,#c8a3b6);--card:light-dark(#fff,#27161f);--line:light-dark(#f2d2e1,#45293a);--pink:light-dark(#e0187a,#ff4f9e);--pinkd:light-dark(#a80c58,#ff8cbf);--kiwi:light-dark(#4f8f1c,#8fcf4a);--green:light-dark(#2e7d18,#8fcf4a);--red:light-dark(#c62828,#ff6b6b);--rail:light-dark(#3b2633,#ead7e1);--track:light-dark(#fff,#140a10);--plat:light-dark(#cf6c9c,#9b5a7c);--trn:light-dark(#13609e,#5aa9f0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -24,74 +24,69 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="kiwi" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#8a5a2b"/><circle cx="20" cy="20" r="16" fill="#79b83a"/><circle cx="20" cy="20" r="11" fill="#a9d860"/><circle cx="20" cy="20" r="5" fill="#f3f7d6"/><g fill="#2a1a0c"><circle cx="20" cy="11" r="1.3"/><circle cx="26.4" cy="13.6" r="1.3"/><circle cx="29" cy="20" r="1.3"/><circle cx="26.4" cy="26.4" r="1.3"/><circle cx="20" cy="29" r="1.3"/><circle cx="13.6" cy="26.4" r="1.3"/><circle cx="11" cy="20" r="1.3"/><circle cx="13.6" cy="13.6" r="1.3"/></g></symbol>
-    <symbol id="wafel" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#b9772f"/><circle cx="20" cy="20" r="16" fill="#d79a4e"/><g stroke="#a8652a" stroke-width="1.6"><path d="M8 12 28 36M14 6 34 30M4 20 20 38M20 2 38 20"/><path d="M32 12 12 36M26 6 6 30M36 20 20 38M20 2 2 20"/></g><circle cx="20" cy="20" r="19" fill="none" stroke="#8f5420" stroke-width="2"/></symbol>
-  </defs>
-</svg>
-
 <style>
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(4vw,14px);background:var(--pink);color:#fff}
 .top .cond{font-size:22px;letter-spacing:.01em}
 .top .sp{flex:1}
+.top .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.chip svg{width:20px;height:20px}
 </style>
 <header class="top">
   <span class="cond">Olst kaartquiz · Team Roze</span>
   <span class="sp"></span>
-  <span class="chip" id="cScore">0 punten</span>
-  <span class="chip" title="Kiwi's gegeten"><svg><use href="#kiwi"/></svg><span id="cKiwi">0</span></span>
+  <span class="chips"><span class="chip" id="cScore">0 punten</span> <span class="chip" id="cPen">0 strafpunten</span></span>
 </header>
 
 <style>
 .game{display:grid;gap:18px;max-width:1180px;margin:0 auto;padding:18px max(4vw,14px)}
 @media(min-width:860px){.game{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
-.map{position:relative;background:var(--land);border-radius:22px;overflow:hidden;box-shadow:0 1px 0 var(--line),0 18px 40px -26px rgba(120,10,60,.45);aspect-ratio:360/440;max-height:72vh;width:100%;margin-inline:auto}
-@media(max-width:859px){.map{max-height:44vh;aspect-ratio:auto;height:44vh}}
-.map svg{position:absolute;inset:0;width:100%;height:100%}
-.lbl{font:600 11px Barlow,sans-serif;fill:var(--soft)}
-.lblr{font:italic 600 13px Barlow,sans-serif;fill:light-dark(#3f7ea3,#9fd0ee);letter-spacing:.12em}
-.pin .halo{fill:var(--pink);opacity:0}
-.pin .dot{fill:var(--card);stroke:var(--rail);stroke-width:2;transition:fill .3s}
-.pin.ok .dot{fill:var(--pink);stroke:var(--pinkd)}
-.pin.bad .dot{fill:var(--kiwi);stroke:#3c6a14}
-.pin.on .halo{opacity:.35;animation:pulse 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
-.pin.on .dot{fill:var(--pink);stroke:#fff;stroke-width:3}
-@keyframes pulse{0%{transform:scale(.6);opacity:.5}100%{transform:scale(2.1);opacity:0}}
-.tag rect{fill:var(--ink)}.tag text{font:700 13px "Barlow Condensed",sans-serif;fill:var(--bg)}
+.track{position:sticky;top:0;z-index:2;background:var(--track);border-radius:0 0 22px 22px;box-shadow:0 1px 0 var(--line),0 14px 30px -22px rgba(120,10,60,.5);margin-top:-18px}
+@media(min-width:860px){.track{top:12px;border-radius:22px;margin-top:0}}
+.track svg{display:block;width:100%;height:auto}
+.track .rl{fill:none;stroke:var(--rail);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.track .fin{stroke-width:4}
+.track .tk{stroke:var(--rail);stroke-width:1.6;opacity:.7}
+.track .lb{font:700 13px "Barlow Condensed",sans-serif;fill:var(--soft);letter-spacing:.06em;text-transform:uppercase}
+.track .fl{fill:var(--ink)}.track .fl2{fill:var(--track)}
+.track .me{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
+.track .me circle{fill:var(--pink);stroke:var(--track);stroke-width:2.5}
+.track .me text{font:700 13px Barlow,sans-serif;fill:var(--ink);stroke:var(--track);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.track .ot{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
+.track .ot circle{fill:var(--c);stroke:var(--track);stroke-width:2}
+.track .ot text{font:600 11px Barlow,sans-serif;fill:var(--ink);stroke:var(--track);stroke-width:3px;paint-order:stroke;stroke-linejoin:round}
+.c0{--c:light-dark(#1d6fb8,#5aa9f0)}.c1{--c:light-dark(#3f7f12,#8fcf4a)}.c2{--c:light-dark(#c25a00,#ff9a3d)}.c3{--c:light-dark(#6b3fb5,#b18cff)}
+.c4{--c:light-dark(#0b7a71,#3fd0c2)}.c5{--c:light-dark(#7a4f22,#d0a070)}.c6{--c:light-dark(#4a5568,#a7b4c8)}.c7{--c:light-dark(#2f3fa0,#8b9bff)}
+.track .pf{fill:var(--plat)}
+.track .sn{font:600 9px "Barlow Condensed",sans-serif;fill:var(--soft)}
+.track .sg{fill:var(--track);stroke:var(--soft);stroke-width:1.2}.track .sp{stroke:var(--soft);stroke-width:1.2}
+.track .trn{transition:transform .7s cubic-bezier(.4,1.3,.6,1)}
+.track .trn.off{display:none}
+.track .trn .u,.track .trn .l{transform-origin:0 0}
+.track .trn .k{fill:var(--trn)}
+.track .trn .w{fill:var(--track)}
+.track .trn .wh{fill:var(--ink);stroke:var(--track);stroke-width:1}
+.track .trn .mo{fill:var(--pinkd)}
+.track .trn .te{fill:#fff}
+.track .trn .ey{fill:#2b0f1f}
+.track .trn .u{animation:hapU .36s ease-in-out infinite alternate}
+.track .trn .l{animation:hapL .36s ease-in-out infinite alternate}
+.track .trn .bd{transform-origin:0 0}
+.track .trn.melt .bd{animation:melt .4s ease-in forwards}
+.track .trn.pop .bd{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hapU{from{transform:rotate(-34deg)}to{transform:rotate(0)}}
+@keyframes hapL{from{transform:rotate(34deg)}to{transform:rotate(0)}}
+@keyframes melt{to{transform:scale(.3);opacity:0}}
+@keyframes pop{from{transform:scale(.3)}60%{transform:scale(1.25)}to{transform:scale(1)}}
+.track .win circle{stroke:var(--kiwi);stroke-width:3;transform-origin:0 0;animation:win .5s ease-in-out infinite alternate}
+@keyframes win{from{transform:scale(1)}to{transform:scale(1.6)}}
 </style>
 <main class="game">
-<div class="map" role="img" aria-label="Kaart van Olst met de IJssel, het spoor en het station">
-<svg viewBox="0 0 360 440" preserveAspectRatio="xMidYMid slice">
-  <rect width="360" height="440" fill="var(--land)"/>
-  <g fill="var(--meadow)"><rect x="300" y="40" width="70" height="90" rx="6"/><rect x="292" y="300" width="80" height="70" rx="6"/><rect x="150" y="340" width="60" height="70" rx="6"/><rect x="250" y="350" width="40" height="80" rx="6"/></g>
-  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="var(--meadow)" stroke-width="96" stroke-linecap="round"/>
-  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="var(--river)" stroke-width="28"/>
-  <path d="M60 -10C30 70 120 120 85 200S30 330 90 450" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-dasharray="14 22"/>
-  <path d="M118 -10C92 70 172 122 140 200S92 330 150 450" fill="none" stroke="var(--dike)" stroke-width="5" stroke-linecap="round"/>
-  <path d="M155 118Q205 92 268 118Q308 168 294 238Q284 300 232 320Q172 322 158 272Q138 200 155 118Z" fill="var(--town)"/>
-  <g fill="light-dark(#efcdbb,#4a3538)"><rect x="175" y="140" width="30" height="20" rx="3"/><rect x="242" y="128" width="22" height="26" rx="3"/><rect x="172" y="228" width="34" height="22" rx="3"/><rect x="246" y="262" width="30" height="20" rx="3"/><rect x="190" y="290" width="26" height="16" rx="3"/><rect x="258" y="180" width="26" height="30" rx="3"/></g>
-  <path d="M158 -10C146 120 182 220 164 450" fill="none" stroke="var(--card)" stroke-width="5" stroke-opacity=".9"/>
-  <path d="M164 212H300M190 270L300 300" fill="none" stroke="var(--card)" stroke-width="4" stroke-opacity=".9"/>
-  <line x1="227" y1="0" x2="227" y2="440" stroke="var(--rail)" stroke-width="18" stroke-dasharray="2 6" stroke-opacity=".35"/>
-  <line x1="222" y1="0" x2="222" y2="440" stroke="var(--rail)" stroke-width="2.4"/>
-  <line x1="232" y1="0" x2="232" y2="440" stroke="var(--rail)" stroke-width="2.4"/>
-  <rect x="224.5" y="188" width="5" height="50" rx="1.5" fill="var(--card)" stroke="var(--rail)" stroke-width="1"/>
-  <rect x="238" y="202" width="24" height="15" rx="2" fill="var(--rail)"/>
-  <text class="lblr" x="22" y="300" transform="rotate(-72 22 300)">IJSSEL</text>
-  <text class="lbl" x="8" y="96">Welsum</text>
-  <text class="lbl" x="240" y="16">↑ Wijhe · Zwolle</text>
-  <text class="lbl" x="240" y="432">↓ Deventer</text>
-  <text class="lbl" x="150" y="355" transform="rotate(-84 150 355)">dijk</text>
-  <g id="pins"></g>
-  <g id="tag" class="tag" style="display:none"><rect rx="6" height="22"/><text y="15"></text></g>
-</svg>
+<div class="track" role="img" aria-label="Spoorbord: twee sporen, een wissel naar de finale en rechts de finish">
+<svg viewBox="0 0 360 143" id="trk"></svg>
 </div>
 
 <style>
-.panel{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 18px 40px -30px rgba(120,10,60,.4)}
+.panel{scroll-margin-top:150px;background:var(--card);border-radius:22px;padding:clamp(18px,3vw,28px);box-shadow:0 1px 0 var(--line),0 18px 40px -30px rgba(120,10,60,.4)}
 .panel h1{font-size:clamp(34px,6vw,50px);color:var(--pinkd)}
 .panel h2{font-size:clamp(24px,4vw,32px);margin:6px 0 16px}
 .panel p{margin:12px 0;max-width:62ch}
@@ -102,27 +97,52 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .opt{min-height:52px;text-align:start;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:17px;transition:border-color .2s,background .2s}
 .opt:hover:not(:disabled){border-color:var(--pink)}
 .opt:disabled{cursor:default}
-.opt.gone{opacity:.3;text-decoration:line-through}
-.opt.right{border-color:var(--pink);background:var(--pink);color:#fff}
-.opt.wrong{border-color:var(--kiwi);background:light-dark(#eef7e2,#24331a)}
+.opt.right{border-color:var(--green);background:var(--green);color:light-dark(#fff,#132408)}
+.opt.pick{border-color:var(--pink)}
+.opt.wrong{border-color:var(--red);background:light-dark(#fdeaea,#3a1518)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .btn{min-height:48px;padding:10px 22px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;font-size:17px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);display:inline-flex;align-items:center;gap:8px}
 .btn.ghost svg{width:24px;height:24px}
 .btn:disabled{opacity:.4;cursor:default}
 .fb{margin-top:16px;padding:14px 16px;border-radius:14px;background:var(--bg);border-left:5px solid var(--pink)}
-.fb.bad{border-left-color:var(--kiwi)}
+.fb.good{border-left-color:var(--green)}
+.fb.bad{border-left-color:var(--red)}
 .fb b{display:block;font-size:18px}
 label{font-weight:600;display:block;margin-top:18px}
 input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
-.how{display:grid;gap:10px;margin:16px 0 0;padding:0;list-style:none}
-.how li{display:flex;gap:12px;align-items:center}
-.how svg{width:34px;height:34px;flex:none}
 .big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(64px,14vw,96px);line-height:1;color:var(--pinkd);font-variant-numeric:tabular-nums}
-.plate{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.plate svg{width:28px;height:28px}
-.drop{animation:drop .5s cubic-bezier(.3,1.4,.6,1)}
-@keyframes drop{from{transform:translateY(-14px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 .small{font-size:13px;color:var(--soft)}
+.plist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.plist .sw{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.plist .nm{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .ok{font-weight:700;white-space:nowrap;color:var(--soft)}
+.plist .ok.in{color:var(--kiwi)}
+.stand{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.stand li{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.stand li.me{outline:2px solid var(--pink)}
+.stand .rk{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:22px;color:var(--pinkd);text-align:center}
+.stand .nm{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Telefoon: kop, bord, vraag, 4 antwoorden en uitleg in één scherm (#13) */
+@media(max-width:859px){
+  .top{padding:8px max(4vw,14px);gap:4px 12px}
+  .top .cond{font-size:19px}
+  .chip{padding:2px 10px;font-size:14px}
+  .game{gap:10px}
+  .track svg{max-height:max(32vw,112px)}
+  .panel{scroll-margin-top:136px}
+  .panel:has(.opts){padding:12px 14px 14px}
+  .panel:has(.opts) h2{font-size:22px;margin:4px 0 10px}
+  .bar{margin-top:6px}
+  .opts{gap:6px}
+  .opt{min-height:44px;padding:8px 14px;font-size:16px;line-height:1.25}
+  .fb{margin-top:8px;padding:8px 12px;font-size:15px;line-height:1.35}
+  .fb b{font-size:16px}
+  .fb + .small{margin:6px 0 0}
+}
 </style>
 <section class="panel" id="panel" aria-live="polite"></section>
 
@@ -131,13 +151,11 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 @media(min-width:860px){.board{grid-column:1/-1}}
 .board h2{font-size:28px;margin-bottom:4px}
 .board ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
-.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg)}
+.board li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:var(--bg)}
 .board li.me{outline:2px solid var(--pink)}
 .board .rk{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;color:var(--pinkd)}
 .board .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .board .pt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
-.board .kw{display:inline-flex;align-items:center;gap:4px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
-.board .kw svg{width:18px;height:18px}
 </style>
 <section class="board" aria-labelledby="bh">
   <h2 id="bh">Scorebord</h2>
@@ -150,91 +168,201 @@ input{width:100%;max-width:340px;min-height:48px;font:inherit;font-size:17px;pad
 <script>
 {
 const DUR = 20000;
-const L = {
-  station:[227,212,'Station Olst'], team:[270,248,'Team Roze'], toren:[268,150,'Watertoren'],
-  dorp:[192,262,'Dorpshart'], kerk:[176,168,'Oude dorp'], dijk:[130,232,'IJsseldijk'],
-  veer:[84,140,'Olsterveer'], waard:[72,330,'Duursche Waarden'], fort:[108,404,'Fortmond'],
-  dev:[227,412,'Richting Deventer'], wijhe:[227,34,'Richting Wijhe']
-};
 const Q = [
-  {l:'station', q:'In welk jaar opende station Olst?', o:['1843','1866','1899','1924'], a:1, u:'Op 1 oktober 1866, aan Staatslijn A tussen Zwolle en Deventer. Het spoor zette de industrie in Olst op gang.'},
-  {l:'team', q:'Wat eet Team Roze als het even niet goed gaat?', o:['Stroopwafels','Bitterballen',"Kiwi's",'Drop'], a:2, u:"Kiwi's. Daarom eet je in deze quiz een kiwi bij elk fout antwoord."},
-  {l:'toren', q:'Waterbedrijf Vitens verkocht de watertoren van Olst in 2004. Voor hoeveel?', o:['€ 1','€ 32.000','€ 320.000','€ 1,2 miljoen'], a:1, u:'Voor 32 duizend euro. De toren uit 1962 is sinds de verbouwing vanaf 2006 een woontoren met vijf appartementen.'},
-  {l:'dorp', q:'Olst fuseerde in 2001 met Wijhe. Hoe heet de gemeente sinds 2002?', o:['Olst','Wijhe-Olst','Olst-Wijhe','Salland-IJssel'], a:2, u:'Eerst heette de nieuwe gemeente gewoon Olst, een jaar later werd het Olst-Wijhe.'},
-  {l:'kerk', q:'Olst werd in 947 voor het eerst genoemd. Onder welke naam?', o:['Holsto','Olsta','Ulsten','Holthe'], a:0, u:'Holsto. Waar de naam vandaan komt is niet bekend.'},
-  {l:'dijk', q:'In 1308 kreeg Olst een dijk langs de IJssel. Wat werd het dorp daardoor?', o:['Een vestingstad','Een tussenstop voor schepen tussen Zwolle en Deventer','Een tolpost van de Hanze','Een veerhaven naar Kampen'], a:1, u:'Olst werd een stopplaats voor de schepen tussen Zwolle en Deventer.'},
-  {l:'veer', q:'Hoe steek je bij Olst de IJssel over?', o:['Over de spoorbrug','Door de IJsseltunnel','Met het Olsterveer','Met de waterbus'], a:2, u:'Met het Olsterveer, de pont naar de overkant. Fietsers gebruiken hem als het Kozakkenveer niet vaart.'},
-  {l:'team', q:'Na zo’n zes maanden analyse en onderzoek: in welke taal is de gemoderniseerde applicatie geprogrammeerd?', o:['Java','C++','Rust','Python'], a:2, u:'Rust. Zes maanden onderzoek, en toch was er nog discussie.'},
-  {l:'waard', q:'Welke grazers lopen in de Duursche Waarden langs de IJssel?', o:['Wisenten','Schotse Hooglanders','Konikpaarden','Waterbuffels'], a:1, u:'Schotse Hooglanders. Vanaf de uitkijktoren zie je ook veel vogels.'},
-  {l:'fort', q:'Tot welk jaar maakte steenfabriek Fortmond bakstenen?', o:['1932','1958','1976','2001'], a:2, u:'Tot 1976. In de 19e eeuw stonden er zo’n 75 steenovens langs de IJssel.'},
-  {l:'dev', q:'Hoe ver ligt Olst ongeveer van Deventer?', o:['3 km','8 km','15 km','22 km'], a:1, u:'Zo’n 8 km. Deventer is het volgende station richting het zuiden.'},
-  {l:'station', q:'Station Olst is een tijd gesloten geweest. Wanneer?', o:['1914–1918','1936–1940','1944–1945','1972–1975'], a:1, u:'Van 15 mei 1936 tot 1 juni 1940.'},
-  {l:'wijhe', q:'Welk station ligt direct ten noorden van Olst?', o:['Raalte','Heino','Wijhe','Zwolle'], a:2, u:'Wijhe. Daarna rijdt de trein door naar Zwolle.'},
-  {l:'team', q:'Waarmee trakteert Team Roze?', o:["Kiwi's",'Stroopwafels','Deventer koek','Krentenbollen'], a:1, u:'Stroopwafels. Je hebt er in deze quiz één: de stroopwafel-joker.'},
-  {l:'station', q:'Maak af: “Al het moois begint in …”', o:['Utrecht','de Inktpot','Zwolle','Olst'], a:3, u:'Olst! Hier start het MVP van de gemoderniseerde applicatie. Bedankt, Team Roze.'}
+  {q:'In welk jaar opende station Olst?', o:['1843','1866','1899','1924'], a:1, u:'Op 1 oktober 1866, aan Staatslijn A tussen Zwolle en Deventer. Het spoor zette de industrie in Olst op gang.'},
+  {q:'Wat eet Team Roze als het even niet goed gaat?', o:['Stroopwafels','Bitterballen',"Kiwi's",'Drop'], a:2, u:"Kiwi's."},
+  {q:'Wanneer produceerden wij “Hello World” op de client in OPIT?', o:['28 november 2024','12 maart 2025','5 juni 2025','19 september 2025'], a:2, u:'5 juni 2025.'},
+  {q:'Olst fuseerde in 2001 met Wijhe. Hoe heet de gemeente sinds 2002?', o:['Olst','Wijhe-Olst','Olst-Wijhe','Salland-IJssel'], a:2, u:'Eerst heette de nieuwe gemeente gewoon Olst, een jaar later werd het Olst-Wijhe.'},
+  {q:'Olst werd in 947 voor het eerst genoemd. Onder welke naam?', o:['Holsto','Olsta','Ulsten','Holthe'], a:0, u:'Holsto. Waar de naam vandaan komt is niet bekend.'},
+  {q:'In 1308 kreeg Olst een dijk langs de IJssel. Wat werd het dorp daardoor?', o:['Een vestingstad','Een tussenstop voor schepen tussen Zwolle en Deventer','Een tolpost van de Hanze','Een veerhaven naar Kampen'], a:1, u:'Olst werd een stopplaats voor de schepen tussen Zwolle en Deventer.'},
+  {q:'Wanneer deden we voor het laatst mee aan de FAT?', o:['juli 2024','december 2024','april 2025','Wat is een FAT?'], a:2, u:'April 2025.'},
+  {q:'Wat is de officieuze startdatum van Team Roze?', o:['14 februari 2024','8 mei 2024','3 september 2024','21 januari 2025'], a:1, u:'8 mei 2024 (bron: Miro).'},
+  {q:'Wanneer veranderde de reponaam van ssb naar TIBS-client-SB?', o:['november 2024','maart 2025','juli 2025','oktober 2025'], a:3, u:'Oktober 2025.'},
+  {q:'Tot welk jaar maakte steenfabriek Fortmond bakstenen?', o:['1932','1958','1976','2001'], a:2, u:'Tot 1976. In de 19e eeuw stonden er zo’n 75 steenovens langs de IJssel.'},
+  {q:'Hoe ver ligt Olst ongeveer van Deventer?', o:['3 km','8 km','15 km','22 km'], a:1, u:'Zo’n 8 km. Deventer is het volgende station richting het zuiden.'},
+  {q:'Wanneer heeft Ralph containertechnologie uitgelegd aan de post Zwolle?', o:['2 december 2025','27 januari 2026','16 maart 2026','9 juni 2026'], a:2, u:'16 maart 2026.'},
+  {q:'Welk station ligt direct ten noorden van Olst?', o:['Raalte','Heino','Wijhe','Zwolle'], a:2, u:'Wijhe. Daarna rijdt de trein door naar Zwolle.'},
+  {q:'Waarmee trakteert Team Roze?', o:["Kiwi's",'Stroopwafels','Deventer koek','Krentenbollen'], a:1, u:'Stroopwafels.'},
+  {q:'Maak af: “Al het moois begint in …”', o:['Utrecht','de Inktpot','Zwolle','Olst'], a:3, u:'Olst! Hier start het MVP van de gemoderniseerde applicatie. Bedankt, Team Roze.'}
 ];
 
 const $ = s => document.querySelector(s);
 const panel = $('#panel');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icon = id => `<svg viewBox="0 0 40 40"><use href="#${id}"/></svg>`;
 let st, tick = null, db = null, uid = null, rows = [];
+// Samenspel: ?host = Nick bedient het spel. gs = game/state, ps = alle spelers-docs (gefilterd op gs.ronde bij gebruik).
+const HOST = new URLSearchParams(location.search).has('host');
+let gs = null, ps = [], gKey = '', hq = null;
+const num = (v, z = 0) => { const n = v == null || v === '' ? NaN : Number(v); return Number.isFinite(n) ? n : z; };
+const live = () => st.mode === 'live';
 
 function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
 
-function reset(){ st = {i:0, score:0, ok:0, kiwi:0, joker:true, name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[]}; }
+function reset(){ st = {i:0, score:0, ok:0, line:Math.random() < .5 ? 'top' : 'bot', name:(st && st.name) || store('olstNaam') || '', res:[], t0:0, locked:false, ord:[], ordI:-1, pac:-1, pen:0,
+  mode:(st && st.mode) || '', ronde:-1, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:'', wacht:false}; }
 
-function pins(active){
-  const state = {};
-  st.res.forEach((r, i) => { state[Q[i].l] = r ? 'ok' : 'bad'; });
-  $('#pins').innerHTML = Object.entries(L).map(([k, [x, y]]) =>
-    `<g class="pin ${k === active ? 'on' : (state[k] || '')}" transform="translate(${x} ${y})"><circle class="halo" r="12"/><circle class="dot" r="7.5"/></g>`).join('');
-  const tag = $('#tag');
-  if (!active){ tag.style.display = 'none'; return; }
-  const [x, y, name] = L[active];
-  const t = tag.querySelector('text'), r = tag.querySelector('rect');
-  t.textContent = name; tag.style.display = '';
-  const w = name.length * 6.6 + 16;
-  const tx = Math.min(Math.max(x - w / 2, 6), 354 - w), ty = y < 50 ? y + 14 : y - 36;
-  r.setAttribute('width', w); r.setAttribute('x', tx); r.setAttribute('y', ty);
-  t.setAttribute('x', tx + 8); t.setAttribute('y', ty + 15);
+// Spoorbord: N stappen van start (links) naar finish (rechts); wissel naar de finale bij stap W.
+// Eerste vraag met trein (0-based): 4 = vraag 5. Tijdens vraag i staat de trein op i - P, na de uitslag op i - P + 1.
+const N = Q.length, P = 4;
+// Wissel zo dat de treinen samensmelten na de uitslag van vraag N - 2 (stap N - P - 2), maar nooit vóór de helft van het bord.
+const W = Math.max(Math.round(N / 2), N - P - 2);
+const X = s => 24 + s * (312 - 24) / N, Y = {top:56, bot:106};
+const NS = 'http://www.w3.org/2000/svg';
+const pos = (line, step) => [X(step), step >= W ? Y.bot : Y[line]];
+
+function track(){
+  const t = $('#trk');
+  const tk = (x, y) => `<line class="tk" x1="${x}" y1="${y - 5}" x2="${x}" y2="${y + 5}"/>`;
+  let h = `<path class="rl" d="M${X(0)} ${Y.top}H${X(W - 1)}L${X(W)} ${Y.bot}"/>`
+    + `<path class="rl" d="M${X(0)} ${Y.bot}H${X(W)}"/>`
+    + `<path class="rl fin" d="M${X(W)} ${Y.bot}H${X(N)}"/>`;
+  for (let s = 0; s < W; s++) h += tk(X(s), Y.top);
+  for (let s = 0; s <= N; s++) h += tk(X(s), Y.bot);
+  // Stations en seinen naar de schets van de PO: fractie f van de schets, 0,795 = waar het bovenspoor afbuigt (X(W - 1)).
+  const F = f => X(0) + f / .795 * (X(W - 1) - X(0));
+  const pf = (f1, f2, y, h) => `<rect class="pf" x="${F(f1)}" y="${y}" width="${F(f2) - F(f1)}" height="${h}" rx="1"/>`;
+  const lb = (t, f1, f2) => `<text class="lb" x="${(F(f1) + F(f2)) / 2}" y="13" text-anchor="middle">${t}</text>`;
+  h += pf(.2, .245, Y.top - 11, 5) + pf(.2, .245, Y.bot + 6, 5) + lb('Wijhe', .2, .245)
+    + pf(.716, .773, Y.top + 20, 10) + lb('Olst', .716, .773);
+  // Sein: rondje met paaltje en nummer; y = basislijn van het nummer, re = rondje rechts van het nummer.
+  const sein = (n, x, y, re) => { const d = re ? -1 : 1, cy = y - 3.2;
+    return `<line class="sp" x1="${x + d * 2.6}" y1="${cy}" x2="${x + d * 5.6}" y2="${cy}"/>`
+      + `<circle class="sg" cx="${x}" cy="${cy}" r="2.6"/><text class="sn" x="${x + d * 6.6}" y="${y}" text-anchor="${re ? 'end' : 'start'}">${n}</text>`; };
+  h += sein(256, F(.535), Y.top - 3, true) + sein(258, F(.535), Y.bot + 11, true)
+    + sein(254, F(.68), Y.top - 3, false) + sein(252, F(.716), Y.bot + 11, false)
+    + sein(244, F(.767), Y.top + 10, true) + sein(246, F(.767), Y.bot + 19, true)
+    + sein(240, X(W) + 6, Y.bot - 3, false);
+  const fx = X(N), fy = Y.bot - 40;
+  h += `<text class="lb" x="${(X(W) + fx) / 2 - 6}" y="${Y.bot - 10}" text-anchor="middle">Finale</text>`
+    + `<line x1="${fx}" y1="${Y.bot}" x2="${fx}" y2="${fy}" stroke="var(--rail)" stroke-width="2"/>`
+    + `<rect class="fl" x="${fx}" y="${fy}" width="20" height="12"/>`
+    + [0, 1].map(r => [0, 1].map(c => `<rect class="fl2" x="${fx + 5 + c * 10 - r * 5}" y="${fy + r * 6}" width="5" height="6"/>`).join('')).join('')
+    + `<text class="lb" x="${fx + 10}" y="${fy - 6}" text-anchor="middle">Finish</text>`
+    + trein('pT', 7) + trein('pB', 7) + trein('pF', 11)
+    + `<g id="others"></g><g class="me" id="me"><circle r="7"/><text></text></g>`;
+  t.innerHTML = h;
 }
 
-function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cKiwi').textContent = st.kiwi; }
+// Happende trein (eigen ontwerp), rijdt naar rechts. (0,0) = scharnier van de bek; de trein staat links daarvan.
+function trein(id, r){
+  const k = v => +(v * r).toFixed(2);
+  return `<g class="trn off" id="${id}"><g class="bd">`
+    + `<rect class="k" x="${k(-2.5)}" y="${k(-.85)}" width="${k(2.5)}" height="${k(1.45)}" rx="${k(.3)}"/>`
+    + `<rect class="k" x="${k(-2.5)}" y="${k(-1.45)}" width="${k(1)}" height="${k(.75)}" rx="${k(.15)}"/>`
+    + `<rect class="w" x="${k(-2.3)}" y="${k(-1.3)}" width="${k(.6)}" height="${k(.4)}"/>`
+    + `<rect class="k" x="${k(-1.05)}" y="${k(-1.35)}" width="${k(.35)}" height="${k(.6)}"/>`
+    + `<circle class="wh" cx="${k(-2)}" cy="${k(.75)}" r="${k(.36)}"/><circle class="wh" cx="${k(-.9)}" cy="${k(.75)}" r="${k(.36)}"/>`
+    + `<path class="mo" d="M0 0L${k(.85)} ${k(-.35)}V${k(.3)}Z"/>`
+    + `<g class="l"><path class="k" d="M0 0H${k(1)}Q${k(1)} ${k(.6)} 0 ${k(.6)}Z"/><path class="te" d="M${k(.4)} 0l${k(.14)} ${k(-.2)}l${k(.14)} ${k(.2)}Z"/></g>`
+    + `<g class="u"><path class="k" d="M0 0H${k(1)}Q${k(1)} ${k(-.85)} 0 ${k(-.85)}Z"/>`
+    + `<path class="te" d="M${k(.3)} 0l${k(.14)} ${k(.22)}l${k(.14)} ${k(-.22)}ZM${k(.62)} 0l${k(.13)} ${k(.2)}l${k(.13)} ${k(-.2)}Z"/>`
+    + `<circle class="te" cx="${k(.38)}" cy="${k(-.45)}" r="${k(.2)}"/><circle class="ey" cx="${k(.42)}" cy="${k(-.45)}" r="${k(.1)}"/></g></g></g>`;
+}
+
+// Zet een dot (g met circle + text) op lijn/stap; naam via textContent.
+// dx = verschuiving binnen een groepje dots op dezelfde plek; lx = naam terug naar het midden van het groepje.
+// slot: 0 = buiten het spoor, 1 = tweede rij buiten, 2 = binnen (tussen de sporen). Alles blijft binnen de viewBox.
+function dot(g, line, step, name, dx = 0, slot = 0, lx = 0){
+  const [x0, y] = pos(line, step), x = x0 + dx, top = y === Y.top;
+  g.style.transform = `translate(${x}px, ${y}px)`;
+  const t = g.querySelector('text');
+  t.textContent = name || '';
+  t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('y', slot === 2 ? (top ? 21 : -13) : slot === 1 ? -29 : (top ? -15 : 33));
+  let w = 0; try { w = t.getComputedTextLength(); } catch(e){}
+  const cx = x + lx;
+  t.setAttribute('x', lx + Math.min(Math.max(0, 4 - (cx - w / 2)), 356 - (cx + w / 2)));
+}
+
+// Alle dots: eigen dot (roze, bovenop) plus in samenspel de andere spelers van deze ronde in een vaste kleur per uid.
+const hue = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; };
+const og = new Map();
+function me(){
+  const m = $('#me'), list = [];
+  m.style.display = HOST ? 'none' : '';
+  if (!HOST) list.push({id:uid, line:st.line, step:st.ok, name:st.name, g:m});
+  const win = new Set(gs && gs.fase === 'klaar' && (HOST || live()) ? stand().filter(p => p.rk === 1).map(p => p.id) : []);
+  if (gs && (HOST || live())) ps.forEach(p => { if (p.ronde === gs.ronde && (HOST || p.id !== uid)) list.push({id:p.id, line:p.lijn, step:p.ok, name:p.naam}); });
+  const cl = new Map(), keep = new Set();
+  list.forEach(d => {
+    d.key = pos(d.line, d.step).join();
+    if (!cl.has(d.key)) cl.set(d.key, []);
+    cl.get(d.key).push(d);
+    let g = d.g;
+    if (!g){
+      g = og.get(d.id);
+      if (!g){
+        g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', 'ot c' + hue(d.id));
+        const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 5);
+        g.append(c, document.createElementNS(NS, 'text'));
+        const [x, y] = pos(d.line, d.step); g.style.transform = `translate(${x}px, ${y}px)`;
+        $('#others').append(g); og.set(d.id, g);
+      }
+      keep.add(d.id);
+    }
+    d.g = g;
+    g.classList.toggle('win', d.id != null && win.has(d.id));
+  });
+  // Per plek: dots minstens 10 px uit elkaar (smaller bij veel), eigen dot achteraan en bovenop.
+  // Namen: bovenspoor 3 plekken (2 buiten, 1 binnen), onderspoor 2 (buiten, binnen), finale 1 (buiten); bij meer spelers wordt de laatste "+n" (finale: "naam +n").
+  cl.forEach(c => {
+    const n = c.length, fin = c[0].step >= W, S = fin ? [0] : c[0].line === 'top' ? [0, 2, 1] : [0, 2];
+    const sp = n > 1 ? Math.min(10, 70 / (n - 1)) : 0, half = (n - 1) / 2 * sp, x0 = pos(c[0].line, c[0].step)[0];
+    const sh = Math.max(0, 10 + half - x0) + Math.min(0, 350 - half - x0); // groepje binnen het bord houden
+    c.filter(d => d.g !== m).concat(c.filter(d => d.g === m)).forEach((d, p) => { d.dx = sh + (p - (n - 1) / 2) * sp; });
+    c.forEach((d, j) => {
+      let slot = j < S.length ? S[j] : -1, txt = slot < 0 ? '' : d.name;
+      if (n > S.length && j === S.length - 1) txt = (j ? '' : d.name + ' ') + '+' + (n - j - (j ? 0 : 1));
+      if (n === 1 && !fin && d.g !== m && d.step % 2) slot = 2;
+      dot(d.g, d.line, d.step, txt, d.dx, slot, sh - d.dx);
+    });
+  });
+  og.forEach((g, id) => { if (!keep.has(id)){ g.remove(); og.delete(id); } });
+}
+
+// Treinen: st.pac < 0 = nog niet in beeld; < W = één per lijn; >= W = samen één grote op de finale.
+let mt = null;
+function pacs(merge){
+  clearTimeout(mt);
+  const T = $('#pT'), B = $('#pB'), F = $('#pF'), p = st.pac;
+  const put = (g, line, s) => { const [x, y] = pos(line, s); g.style.transform = `translate(${x}px, ${y}px)`; };
+  const show = (g, on) => { g.classList.toggle('off', !on); g.classList.remove('melt', 'pop'); };
+  if (p >= 0 && (p < W || (merge && p === W))){
+    put(T, 'top', p); put(B, 'bot', p); show(T, true); show(B, true); show(F, false);
+    if (p === W) mt = setTimeout(() => {
+      T.classList.add('melt'); B.classList.add('melt');
+      mt = setTimeout(() => { show(T, false); show(B, false); put(F, 'bot', W); show(F, true); F.classList.add('pop'); }, 400);
+    }, 750);
+    return;
+  }
+  show(T, false); show(B, false);
+  if (p >= 0) put(F, 'bot', p);
+  show(F, p >= W);
+}
+
+function chips(){ $('#cScore').textContent = st.score + ' punten'; $('#cPen').textContent = st.pen + (st.pen === 1 ? ' strafpunt' : ' strafpunten'); }
 
 function start(){
-  reset(); chips(); pins(null);
+  reset(); chips(); me(); livePac(false);
   panel.innerHTML = `
     <h1>Al het moois begint in Olst</h1>
-    <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Elke vraag licht een plek op de kaart op.</p>
-    <ul class="how">
-      <li>${icon('kiwi')}<span>Fout of te laat? Dan eet je een kiwi.</span></li>
-      <li>${icon('wafel')}<span>Eén keer trakteren: de stroopwafel-joker streept twee foute antwoorden weg.</span></li>
-    </ul>
+    <p>De afscheidsquiz voor Team Roze: ${Q.length} vragen over Olst, het spoor en het team. Race met je dot over het spoor naar de finish!</p>
+    <p>Goed = één stap vooruit. Fout of te laat = je blijft staan.</p>
     <p>Goed antwoord = 100 punten, plus tot 100 bonuspunten voor snelheid.</p>
     <form id="f"><label for="nm">Je naam</label><input id="nm" maxlength="30" autocomplete="nickname" value="${esc(st.name)}" required>
     <div class="row"><button class="btn" type="submit">Instappen in Olst</button></div></form>`;
   $('#f').addEventListener('submit', e => {
     e.preventDefault();
     const n = $('#nm').value.trim(); if (!n) return;
-    st.name = n; store('olstNaam', n); ask();
+    st.name = n; store('olstNaam', n); me();
+    st.wacht = true; render();
   });
 }
 
 function ask(){
-  const q = Q[st.i];
   st.locked = false;
-  st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5);
-  pins(q.l);
-  panel.innerHTML = `
-    <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length} · ${esc(L[q.l][2])}</span><span id="sec">20 s</span></div>
-    <div class="bar"><i id="tb"></i></div>
-    <h2>${esc(q.q)}</h2>
-    <div class="opts">${st.ord.map(k => `<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div>
-    <div class="row"><button class="btn ghost" id="jk" ${st.joker ? '' : 'disabled'}>${icon('wafel')}Stroopwafel-joker</button></div>
-    <div id="fbx"></div>`;
-  panel.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.k)));
-  $('#jk').addEventListener('click', joker);
+  paint();
   st.t0 = performance.now();
   clearInterval(tick);
   tick = setInterval(() => {
@@ -246,61 +374,283 @@ function ask(){
   panel.scrollIntoView({block:'nearest', behavior:'smooth'});
 }
 
-function joker(){
-  if (!st.joker || st.locked) return;
-  st.joker = false; $('#jk').disabled = true;
+// Vraag st.i tekenen; de volgorde van de opties blijft gelijk zolang het dezelfde vraag is.
+function paint(){
   const q = Q[st.i];
-  const wrong = st.ord.filter(k => k !== q.a).sort(() => Math.random() - .5).slice(0, 2);
-  wrong.forEach(k => { const b = panel.querySelector(`.opt[data-k="${k}"]`); b.disabled = true; b.classList.add('gone'); });
+  if (st.ordI !== st.i){ st.ordI = st.i; st.ord = q.o.map((_, k) => k).sort(() => Math.random() - .5); }
+  panel.innerHTML = `
+    <div class="meta"><span>Vraag ${st.i + 1} van ${Q.length}</span><span id="sec">20 s</span></div>
+    <div class="bar"><i id="tb"></i></div>
+    <h2>${esc(q.q)}</h2>
+    <div class="opts">${st.ord.map(k => `<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div>
+    <div id="fbx"></div>`;
+  panel.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.k)));
 }
 
 function answer(k){
   if (st.locked) return;
   st.locked = true; clearInterval(tick);
-  const q = Q[st.i];
-  const left = Math.max(0, DUR - (performance.now() - st.t0));
-  const good = k === q.a;
-  let pts = 0;
-  if (good){ pts = 100 + Math.round(100 * left / DUR); st.score += pts; st.ok++; } else st.kiwi++;
-  st.res[st.i] = good;
-  panel.querySelectorAll('.opt').forEach(b => {
-    b.disabled = true;
-    const kk = +b.dataset.k;
-    if (kk === q.a) b.classList.add('right'); else if (kk === k) b.classList.add('wrong');
-  });
-  $('#jk').disabled = true;
-  pins(q.l); chips();
-  const last = st.i === Q.length - 1;
-  $('#fbx').innerHTML = `
-    <div class="fb ${good ? '' : 'bad'}"><b>${good ? `Goed! +${pts} punten` : (k < 0 ? 'Te laat. Hap, een kiwi.' : 'Mis. Hap, een kiwi.')}</b>${esc(q.u)}</div>
-    <div class="row"><button class="btn" id="nx">${last ? 'Naar de eindstand' : 'Volgende vraag'}</button></div>`;
-  if (!good){ const c = $('#cKiwi').parentNode; c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop'); }
-  $('#nx').addEventListener('click', () => { if (last) finish(); else { st.i++; ask(); } });
-  $('#nx').focus({preventScroll:true});
+  given(k);
 }
 
 function finish(){
-  pins(null);
+  clearInterval(tick);
   panel.innerHTML = `
     <div class="meta"><span>Eindstation Olst</span><span>${esc(st.name)}</span></div>
     <div class="big">${st.score}</div>
-    <p><b>${st.ok} van ${Q.length} goed.</b> ${st.kiwi === 0 ? 'Geen enkele kiwi nodig gehad. Indrukwekkend.' : `Je at ${st.kiwi} ${st.kiwi === 1 ? 'kiwi' : "kiwi's"}:`}</p>
-    <div class="plate">${Array.from({length: st.kiwi}, () => icon('kiwi')).join('')}</div>
+    <p><b>${st.ok} van ${Q.length} goed.</b> ${st.ok === Q.length ? 'Je staat op de finish!' : `Je kwam tot stap ${st.ok} van ${Q.length}.`} ${st.pen === 1 ? '1 strafpunt' : st.pen + ' strafpunten'}.</p>
     <p class="small" id="saved">Score opslaan…</p>
-    <div class="row"><button class="btn" id="again">Nog een rit</button></div>`;
-  $('#again').addEventListener('click', start);
+    <h2>Eindstand</h2><ol class="stand" id="stand"></ol>`;
+  standUp();
   save();
+}
+
+// Eindstand van deze ronde: verste eerst, dan minste straf; gelijk op beide = gedeelde plek (1, 1, 3), daarbinnen op naam.
+// Bij een speler telt de eigen stand uit st (die is altijd bij), bij de host alleen de spelers-docs.
+function stand(){
+  const own = !HOST && live() && uid && st.ronde === gs.ronde;
+  const l = ps.filter(p => p.ronde === gs.ronde && !(own && p.id === uid)).map(p => ({id:p.id, naam:p.naam, ok:p.ok, pen:p.pen}));
+  if (own) l.push({id:uid, naam:st.name.slice(0, 30), ok:st.ok, pen:st.pen});
+  l.sort((a, b) => b.ok - a.ok || a.pen - b.pen || a.naam.localeCompare(b.naam, 'nl'));
+  l.forEach((p, k) => { const v = l[k - 1]; p.rk = k && v.ok === p.ok && v.pen === p.pen ? v.rk : k + 1; });
+  return l;
+}
+const standLi = l => l.map(p => `<li class="${!HOST && p.id === uid ? 'me' : ''}"><span class="rk">${p.rk}</span><span><span class="nm">${esc(p.naam || 'Anoniem')}</span>`
+  + `<span class="small">${p.ok === N ? 'Finish' : `stap ${p.ok} van ${N}`} · ${p.pen === 1 ? '1 strafpunt' : p.pen + ' strafpunten'}</span></span></li>`).join('');
+function standUp(){
+  const el = $('#stand'); if (!el || !gs) return;
+  const h = standLi(stand());
+  if (el.innerHTML !== h) el.innerHTML = h;
+}
+
+// ---- Samenspel (speler) ----
+// Antwoord vastleggen; uitslag en verwerking pas als de host die toont.
+function given(k){
+  const left = Math.max(0, DUR - (performance.now() - st.t0)), good = k === Q[st.i].a;
+  store('olstPts', [st.ronde, st.i, good ? 100 + Math.round(100 * left / DUR) : 0].join());
+  st.beantwoord = st.i; st.antwoord = k; st.goed = good; putMe();
+  shut();
+}
+
+// Vraag op slot, eigen keuze gemarkeerd, nog geen goed antwoord.
+function shut(){
+  clearInterval(tick); st.locked = true;
+  panel.querySelectorAll('.opt').forEach(b => { b.disabled = true; if (+b.dataset.k === st.antwoord) b.classList.add('pick'); });
+  $('#fbx').innerHTML = `<div class="fb"><b>${st.antwoord < 0 ? 'Tijd om!' : 'Antwoord binnen!'} Wachten op de rest…</b></div>`;
+}
+
+// Resultaat van beantwoorde vraag i één keer verwerken in ok/score/pen (ook als de uitslag gemist is).
+function settle(i){
+  if (st.verwerkt >= i || st.beantwoord !== i) return;
+  const sp = String(store('olstPts') || '').split(',');
+  const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
+  if (st.goed){ st.ok++; st.score += pts || 100; }
+  else if (i >= P && i - P + 1 >= st.ok) st.pen++;
+  st.verwerkt = i; putMe();
+}
+
+// Uitslag van vraag st.i, met eigen feedback.
+function reveal(late){
+  const i = st.i, q = Q[i];
+  clearInterval(tick);
+  if (late && st.beantwoord !== i){ st.beantwoord = i; st.antwoord = -1; st.goed = false; }
+  const sp = String(store('olstPts') || '').split(',');
+  const pts = +sp[0] === st.ronde && +sp[1] === i ? num(sp[2]) : 0;
+  settle(i);
+  const hit = i >= P && !st.goed && i - P + 1 >= st.ok;
+  if (st.ordI !== i || !panel.querySelector('.opt')) paint();
+  st.locked = true;
+  $('#sec').textContent = ''; $('#tb').style.transform = 'scaleX(0)';
+  panel.querySelectorAll('.opt').forEach(b => {
+    const kk = +b.dataset.k;
+    b.disabled = true; b.classList.remove('pick');
+    if (kk === q.a) b.classList.add('right'); else if (kk === st.antwoord) b.classList.add('wrong');
+  });
+  $('#fbx').innerHTML = `
+    <div class="fb ${st.goed ? 'good' : 'bad'}"><b>${st.goed ? `Goed!${pts ? ` +${pts} punten` : ''}` : (st.antwoord < 0 ? 'Te laat. Je blijft staan.' : 'Mis. Je blijft staan.')}</b>${hit ? '<b>De trein hapt je! +1 strafpunt.</b>' : ''}${esc(q.u)}</div>
+    <p class="small">${i === N - 1 ? 'Zo komt de eindstand.' : 'Nick start zo de volgende vraag.'}</p>`;
+  me(); chips();
+}
+
+function wait(t){
+  clearInterval(tick);
+  panel.innerHTML = `<h1>Instappen!</h1><p>Je dot staat op het spoor, <b>${esc(st.name)}</b>.</p><p>${t}</p>`;
+}
+
+function waitOpen(){
+  panel.innerHTML = `<h1>Nog even geduld</h1><p>Er is nog geen spel open. Wacht tot Nick een spel opent…</p>`;
+}
+
+function join(){
+  Object.assign(st, {ronde:gs.ronde, line:Math.random() < .5 ? 'top' : 'bot', ok:0, pen:0, score:0, beantwoord:-1, antwoord:-1, goed:false, verwerkt:-1, view:''});
+  putMe(); chips(); me();
+}
+
+function resume(m){
+  Object.assign(st, {ronde:m.ronde, name:m.naam, line:m.lijn, ok:m.ok, pen:m.pen, score:m.score, beantwoord:m.beantwoord, antwoord:m.antwoord, goed:m.goed, verwerkt:m.verwerkt, wacht:true, view:''});
+  saved = JSON.stringify(mine()); chips(); me();
+}
+
+// Scherm volgen bij de gedeelde fase; alleen opnieuw tekenen als fase of vraag verandert.
+function render(){
+  if (!live()) return;
+  if (!gs || st.ronde !== gs.ronde){
+    // Speler uit een eerdere ronde: terug naar het startscherm, pas na Instappen weer mee.
+    if (gs && st.ronde >= 0 && st.ronde < gs.ronde){ clearInterval(tick); start(); return; }
+    if (!st.wacht) return;
+    if (!gs || gs.fase === 'klaar'){ if (st.view !== 'open'){ st.view = 'open'; waitOpen(); } return; }
+    join();
+  }
+  const key = gs.fase + ':' + gs.i;
+  if (key === st.view){ if (gs.fase === 'klaar') standUp(); return; }
+  const was = st.view, b = st.beantwoord; st.view = key; st.i = gs.i;
+  if (b >= 0 && st.verwerkt < b && (b < gs.i || (gs.fase !== 'vraag' && b === gs.i))){ settle(b); me(); chips(); }
+  if (gs.fase === 'lobby') wait('Wacht tot Nick start…');
+  else if (gs.fase === 'vraag'){ ask(); if (st.beantwoord === gs.i) shut(); }
+  else if (gs.fase === 'uitslag'){
+    if (st.beantwoord === gs.i || was === 'vraag:' + gs.i) reveal(was === 'vraag:' + gs.i);
+    else wait('Je stapt in bij de volgende vraag.');
+  }
+  else finish();
+}
+
+// Eigen spelers-doc: alleen schrijven bij verandering, writes na elkaar.
+let saved = '', wq = Promise.resolve();
+const mine = () => ({ronde:st.ronde, naam:st.name.slice(0, 30), lijn:st.line, ok:st.ok, pen:st.pen, score:st.score, beantwoord:st.beantwoord, antwoord:st.antwoord, goed:st.goed, verwerkt:st.verwerkt});
+function putMe(){
+  if (!db || !uid) return;
+  const d = mine(), j = JSON.stringify(d);
+  if (j === saved) return;
+  saved = j;
+  wq = wq.then(() => db.collection('spelers').doc(uid).set(d)).catch(() => { saved = ''; });
+}
+
+// ---- Samenspel (host) ----
+let gq = Promise.resolve();
+function setGame(g){
+  gs = g; sync();
+  gq = gq.then(() => db.collection('game').doc('state').set(g)).catch(() => {});
+}
+
+function hostDo(a){
+  const r = gs ? gs.ronde : 0, i = gs ? gs.i : 0, f = gs ? gs.fase : 'klaar';
+  if (a === 'open' && f === 'klaar') setGame({ronde:r + 1, fase:'lobby', i:0});
+  else if (a === 'go' && f === 'lobby') setGame({ronde:r, fase:'vraag', i:0});
+  else if (a === 'show' && f === 'vraag') setGame({ronde:r, fase:'uitslag', i});
+  else if (a === 'next' && f === 'uitslag') setGame(i + 1 < N ? {ronde:r, fase:'vraag', i:i + 1} : {ronde:r, fase:'klaar', i});
+  else if (a === 'restart' && f !== 'klaar') setGame({ronde:r + 1, fase:'lobby', i:0});
+}
+
+// Opnieuw beginnen: eerste tik zet de knop 4 s in bevestigingsstand, pas een tweede tik binnen die tijd herstart.
+let hrT = null;
+function hostRestart(){
+  if (hrT){ clearTimeout(hrT); hrT = null; hostDo('restart'); hostView(); return; }
+  hrT = setTimeout(() => { hrT = null; hostView(); }, 4000);
+  hostView();
+}
+
+let hostHtml = '';
+function hostView(){
+  const f = gs ? gs.fase : 'klaar', i = gs ? gs.i : 0, q = f === 'vraag' || f === 'uitslag';
+  const pl = gs ? ps.filter(p => p.ronde === gs.ronde) : [];
+  const binnen = pl.filter(p => p.beantwoord === i).length;
+  const head = !gs ? 'Nog geen spel open' : f === 'lobby' ? `Lobby · ${pl.length} ${pl.length === 1 ? 'speler' : 'spelers'}`
+    : f === 'vraag' ? `Vraag ${i + 1} van ${N} · ${binnen}/${pl.length} binnen` : f === 'uitslag' ? `Uitslag vraag ${i + 1} van ${N}` : 'Spel afgelopen';
+  const b = f === 'klaar' ? ['open', gs ? 'Nieuw spel' : 'Nieuw spel openen', ''] : f === 'lobby' ? ['go', 'Start', ''] : f === 'vraag' ? ['show', 'Toon antwoord', ' ghost'] : ['next', i + 1 < N ? 'Volgende vraag' : 'Naar de eindstand', ''];
+  const h = `<div class="meta"><span>Host · Nick</span><span>${gs ? 'Ronde ' + gs.ronde : ''}</span></div>
+    <h2>${head}</h2>
+    ${gs && f === 'klaar' ? `<ol class="stand">${standLi(stand())}</ol>` : ''}
+    <div class="row"><button class="btn${b[2]}" id="hb">${b[1]}</button>${gs && f !== 'klaar' ? `<button class="btn ghost" id="hr">${hrT ? 'Zeker weten? Tik nog eens' : 'Opnieuw beginnen'}</button>` : ''}</div>
+    ${gs && f === 'klaar' ? '' : `<ul class="plist">${pl.map(p => `<li class="c${hue(p.id)}"><span class="sw"></span><span class="nm">${esc(p.naam || 'Anoniem')}</span>${q ? (p.beantwoord === i ? '<span class="ok in">✓ binnen</span>' : '<span class="ok">denkt na…</span>') : ''}</li>`).join('') || (gs ? '<li>Nog niemand ingestapt.</li>' : '')}</ul>`}`;
+  if (h === hostHtml) return;
+  hostHtml = h; panel.innerHTML = h;
+  $('#hb').addEventListener('click', () => hostDo(b[0]));
+  if ($('#hr')) $('#hr').addEventListener('click', hostRestart);
+}
+
+// Host-klok: uitslag zodra iedereen binnen is, of DUR + 2 s nadat de vraag (bij deze host) begon.
+function hostTick(){
+  if (st.mode !== 'host' || !gs || gs.fase !== 'vraag') return;
+  if (!hq || hq.r !== gs.ronde || hq.i !== gs.i) hq = {r:gs.ronde, i:gs.i, t0:performance.now()};
+  const pl = ps.filter(p => p.ronde === gs.ronde);
+  if ((pl.length && pl.every(p => p.beantwoord === gs.i)) || performance.now() - hq.t0 >= DUR + 2000) setGame({ronde:gs.ronde, fase:'uitslag', i:gs.i});
+}
+
+// ---- Samenspel (gedeeld) ----
+// Trein volgt alleen uit de gedeelde vraag en fase: vanaf vraag P tijdens vraag i op i-P, na de uitslag op i-P+1.
+function livePac(merge){
+  const i = gs ? gs.i : 0, f = gs ? gs.fase : '';
+  st.pac = i < P ? -1 : f === 'vraag' ? i - P : f === 'uitslag' || f === 'klaar' ? i - P + 1 : -1;
+  pacs(merge);
+}
+
+function sync(){
+  const k = gs ? [gs.ronde, gs.fase, gs.i].join() : '';
+  if (k !== gKey){ gKey = k; livePac(!!gs && gs.fase === 'uitslag'); }
+  me();
+  if (st.mode === 'host'){ hostTick(); hostView(); } else render();
+}
+
+const readGame = s => {
+  if (!s.exists) return null;
+  const d = s.data() || {};
+  return {ronde:num(d.ronde), fase:['lobby', 'vraag', 'uitslag', 'klaar'].includes(d.fase) ? d.fase : 'klaar', i:Math.min(Math.max(0, Math.floor(num(d.i))), N - 1)};
+};
+const readSpeler = (id, d) => ({id, ronde:num(d.ronde), naam:String(d.naam ?? '').slice(0, 30), lijn:d.lijn === 'bot' ? 'bot' : 'top',
+  ok:Math.min(Math.max(0, Math.floor(num(d.ok))), N), pen:Math.max(0, num(d.pen)), score:Math.max(0, num(d.score)),
+  beantwoord:num(d.beantwoord, -1), antwoord:num(d.antwoord, -1), goed:d.goed === true, verwerkt:num(d.verwerkt, -1)});
+
+function connecting(){
+  st.mode = 'connecting';
+  panel.innerHTML = `<h1>Al het moois begint in Olst</h1><p>Verbinden met het spel…</p><p class="small" id="slow"></p>`;
+  setTimeout(() => { const el = $('#slow'); if (el && st.mode === 'connecting') el.textContent = HOST ? 'Dit duurt even. Nog even geduld…' : 'De server wordt even wakker geschud. Nog heel even, dan rijden we!'; }, 10000);
+}
+
+function noLive(){
+  if (st.mode !== 'connecting') return;
+  if (HOST){ st.mode = 'host'; panel.innerHTML = '<h1>Hostscherm</h1><p>Host werkt alleen in de gedeelde versie.</p>'; return; }
+  st.mode = 'off'; me();
+  panel.innerHTML = `<h1>Alleen samen te spelen</h1><p>Deze quiz rijd je samen met de groep. Stap in via de gedeelde versie:</p>
+    <div class="row"><a class="btn" href="https://olst-pacman-live.onrender.com">Naar de quiz</a></div>`;
+}
+
+function goLive(){
+  let gotG = false, gotS = false;
+  const fresh = s => !(s.metadata && s.metadata.fromCache);
+  const step = () => {
+    if (st.mode === 'connecting'){
+      if (!(gotG && gotS)) return;
+      if (HOST){ st.mode = 'host'; setInterval(hostTick, 250); }
+      else {
+        st.mode = 'live';
+        const m = ps.find(p => p.id === uid);
+        if (gs && m && m.ronde === gs.ronde) resume(m); else start();
+      }
+    }
+    if (st.mode === 'host' || live()) sync();
+  };
+  // Verbinding kwijt: na ~3 s opnieuw inschrijven op beide.
+  let un = [], again = null;
+  const lost = () => { if (!again) again = setTimeout(() => { again = null; sub(); }, 3000); };
+  const sub = () => {
+    un.forEach(u => { try { if (typeof u === 'function') u(); } catch(e){} });
+    try {
+      un = [db.collection('game').doc('state').onSnapshot(s => { if (fresh(s)) gotG = true; gs = readGame(s); step(); }, lost),
+        db.collection('spelers').onSnapshot(s => { if (fresh(s)) gotS = true; ps = s.docs.map(x => readSpeler(x.id, x.data() || {})); step(); }, lost)];
+    } catch(e){ lost(); }
+  };
+  sub();
 }
 
 async function save(){
   const msg = t => { const el = $('#saved'); if (el) el.textContent = t; };
-  if (!db || !uid){ msg('Het gedeelde scorebord is in deze weergave niet beschikbaar. Laat je scherm zien aan de quizmaster.'); return; }
+  if (!db || !uid) return;
   try {
     const ref = db.collection('scores').doc(uid);
     const cur = await ref.get();
     const best = cur.exists ? (cur.data().score || 0) : -1;
     if (st.score > best){
-      await ref.set({name: st.name.slice(0, 30), score: st.score, ok: st.ok, kiwi: st.kiwi, at: Date.now()});
+      await ref.set({name: st.name.slice(0, 30), score: st.score, ok: st.ok, at: Date.now()});
       msg('Je score staat op het scorebord.');
     } else msg(`Je beste score (${best}) blijft op het scorebord staan.`);
   } catch(e){ msg('Opslaan lukte niet. Laat je scherm zien aan de quizmaster.'); }
@@ -309,27 +659,106 @@ async function save(){
 function board(){
   const ol = $('#board');
   $('#bstat').textContent = rows.length ? 'Beste score per speler.' : 'Nog geen scores. Wie rijdt als eerste?';
-  ol.innerHTML = rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name || 'Anoniem')}</span><span class="kw">${icon('kiwi')}${esc(Number(r.kiwi) || 0)}</span><span class="pt">${esc(Number(r.score) || 0)}</span></li>`).join('');
+  ol.innerHTML = rows.map((r, i) => `<li class="${r.id === uid ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(r.name || 'Anoniem')}</span><span class="pt">${esc(Number(r.score) || 0)}</span></li>`).join('');
+}
+
+// Samenspel via server.js (bijv. op Render): zelfde vorm als de artifact-db, gevoed door één SSE-stream.
+async function serverDb(){
+  // Time-out, netwerkfout of 5xx (server wordt wakker): na ~3 s opnieuw. Een echt ander antwoord (404, HTML): geen olst-server.
+  for (;;){
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 60000);
+    try {
+      const r = await fetch('/api/all', {signal:ac.signal, cache:'no-store'});
+      if (r.status < 500){
+        const j = r.ok ? await r.json() : null;
+        if (!j || j.app !== 'olst-quiz') return null;
+        break;
+      }
+    } catch(e){ if (e instanceof SyntaxError) return null; } finally { clearTimeout(t); }
+    await new Promise(res => setTimeout(res, 3000));
+  }
+  const C = {}, subs = new Set();
+  let es = null, got = false, last = 0;
+  const call = async (m, c, id, d) => {
+    const r = await fetch('/api/' + encodeURIComponent(c) + '/' + encodeURIComponent(id), {method:m, cache:'no-store',
+      headers:d ? {'Content-Type':'application/json'} : {}, body:d ? JSON.stringify(d) : undefined});
+    if (!r.ok) throw new Error('server ' + r.status);
+    return r.json();
+  };
+  const snap = (id, d) => ({id, exists:d != null, data:() => d ?? undefined, metadata:{fromCache:false}});
+  const fire = c => subs.forEach(s => { if (!c || s.c === c) s.run(); });
+  function open(){
+    if (es) es.close();
+    es = new EventSource('/api/stream');
+    es.onmessage = e => {
+      last = Date.now();
+      let m; try { m = JSON.parse(e.data); } catch(x){ return; }
+      if (m.t === 'all'){ ['game', 'spelers', 'scores'].forEach(c => { C[c] = new Map(Object.entries((m.data || {})[c] || {})); }); got = true; fire(); }
+      else if (m.t === 'put' && got && C[m.c] instanceof Map){ if (m.d == null) C[m.c].delete(m.id); else C[m.c].set(m.id, m.d); fire(m.c); }
+    };
+    // Bij een gesloten stream zelf opnieuw verbinden, ook als het nog nooit lukte.
+    es.onerror = () => { if (es.readyState === 2) setTimeout(open, 3000); };
+  }
+  // Weg of weer terug (netwerk, scherm uit, stille stream): opnieuw verbinden, dan komt eerst de volledige stand.
+  addEventListener('offline', () => { if (es) es.close(); });
+  addEventListener('online', () => { if (es) open(); });
+  document.addEventListener('visibilitychange', () => { if (es && document.visibilityState === 'visible') open(); });
+  setInterval(() => { if (es && got && Date.now() - last > 60000) open(); }, 10000);
+  const listen = (c, run, err) => {
+    const s = {c, run:() => { if (got) run(C[c] || new Map()); }, err};
+    subs.add(s); if (es) s.run(); else open();
+    return () => subs.delete(s);
+  };
+  const query = (c, f, dir, n) => ({
+    orderBy:(f2, d2) => query(c, f2, d2, n), limit:n2 => query(c, f, dir, n2),
+    onSnapshot:(cb, err) => listen(c, m => {
+      let docs = [...m].map(([id, d]) => snap(id, d));
+      if (f) docs.sort((a, b) => (num(b.data()[f]) - num(a.data()[f])) * (dir === 'desc' ? 1 : -1));
+      cb({docs:n ? docs.slice(0, n) : docs, metadata:{fromCache:false}});
+    }, err),
+    doc:id => ({
+      get:async () => snap(id, (await call('GET', c, id)).d),
+      set:d => call('PUT', c, id, d), update:d => call('PATCH', c, id, d), delete:() => call('DELETE', c, id),
+      onSnapshot:(cb, err) => listen(c, m => cb(snap(id, m.get(id))), err)
+    })
+  });
+  return {collection:c => query(c)};
+}
+
+// Speler-id zonder account: bewaard in localStorage; zonder localStorage een id voor deze sessie.
+function ownId(){
+  let id = store('olstId');
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(id || '')){ id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); store('olstId', id); }
+  return id;
 }
 
 async function connect(){
   const off = t => { $('#bstat').textContent = t; };
-  if (!(window.claude && window.claude.use)){ off('Geen gedeeld scorebord in deze weergave. Vergelijk je eindscore met elkaar.'); return; }
   try {
-    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
-    if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt. Vergelijk anders je eindscore.'); return; }
-    db = d;
-    if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
+    if (window.claude && window.claude.use){
+      const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+      if (!d){ off('Het scorebord werkt alleen als je bent ingelogd en toegang hebt.'); noLive(); return; }
+      db = d;
+      if (u){ try { uid = await u.id(); } catch(e){ uid = null; } }
+    } else {
+      const d = /^https?:$/.test(location.protocol) ? await serverDb() : null;
+      if (!d){ off('Geen gedeeld scorebord in deze weergave.'); noLive(); return; }
+      db = d; uid = ownId();
+    }
     const timer = setTimeout(() => off('Scorebord nog niet bereikbaar…'), 10000);
     db.collection('scores').orderBy('score', 'desc').limit(25).onSnapshot(snap => {
       if (!snap.metadata.fromCache) clearTimeout(timer);
       rows = snap.docs.map(x => Object.assign({id: x.id}, x.data()));
       board();
-    }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); });
-  } catch(e){ off('Scorebord niet beschikbaar. Vergelijk je eindscore met elkaar.'); }
+    }, () => { clearTimeout(timer); off('Scorebord niet beschikbaar.'); });
+    if (HOST || uid) goLive(); else noLive();
+  } catch(e){ if (st.mode === 'connecting'){ off('Verbinden lukt nog niet. Opnieuw proberen…'); setTimeout(connect, 3000); } }
 }
 
-start();
+track();
+reset();
+if (HOST) $('.chips').style.display = 'none';
+if ((window.claude && window.claude.use) || /^https?:$/.test(location.protocol)) connecting(); else { st.mode = 'connecting'; noLive(); }
 connect();
 }
 </script>

@@ -1,6 +1,6 @@
 # Olst kaartquiz — gebouwd door een AI-squad
 
-Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon; elke vraag licht een plek op een getekende kaart van Olst op.
+Afscheidsquiz voor Team Roze. Spelers spelen op hun eigen telefoon en racen over een spoorbord naar de finish; elk goed antwoord is een stap vooruit, vanaf vraag 5 jaagt er een trein achter je aan.
 Product Owner: Nick. Hij schrijft de tickets (GitHub-issues), prioriteert en merget. De squad merget nooit zelf.
 
 ## Squad-werkwijze (altijd volgen bij een ticket)
@@ -28,12 +28,12 @@ Een ticket is ready als:
 
 ## Projectregels
 
-- Alles zit in één bestand: `index.html` (HTML, CSS en JS inline). Geen build-stap, geen npm, geen frameworks.
+- Het spel zit in één bestand: `index.html` (HTML, CSS en JS inline). Daarnaast is er `server.js` voor het samenspel op Render: Node 18+, alleen ingebouwde modules. Geen build-stap, geen npm, geen frameworks.
 - Externe bestanden alleen van cdnjs.cloudflare.com, cdn.jsdelivr.net of Google Fonts.
 - Mobiel eerst: moet goed werken op 360px breed. Knoppen minimaal 44px hoog.
 - Licht én donker thema moeten leesbaar blijven (CSS-variabelen met `light-dark()`).
 - Alle tekst voor spelers is Nederlands, kort en speels.
-- Vragen staan in de array `Q`, plekken op de kaart in het object `L`. Bij een nieuwe vraag: een bestaande plek gebruiken of een plek toevoegen aan `L` (coördinaten in de viewBox 0 0 360 440).
+- Vragen staan in de array `Q`. Het spoorbord groeit mee met het aantal vragen in `Q` (één stap per vraag).
 - Tekst van spelers of uit de database altijd escapen (`esc()`) of via `textContent` zetten.
-- Het gedeelde scorebord gebruikt `window.claude.use('db')` en werkt alleen als de pagina als Claude-artifact draait. Elders (bijv. GitHub Pages) moet het spel gewoon werken zonder scorebord. Breek die terugval niet.
+- Het spel is alleen samen te spelen (geen solo), op twee manieren: als Claude-artifact via `window.claude.use('db')`, of via `server.js` op Render. Zonder beide (bijv. GitHub Pages of een los bestand) toont de pagina een korte melding met de link naar de Render-versie.
 - Huisstijl: Team Roze-roze (`--pink`), IJsselblauw, kiwigroen als accent; Barlow Condensed voor koppen, Barlow voor tekst.
